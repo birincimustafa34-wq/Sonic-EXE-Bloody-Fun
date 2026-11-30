@@ -2990,6 +2990,21 @@
       EXPANSION.gravityShiftClock=999;EXPANSION.collapseAnnounced=true;EXPANSION.nightmareAnnounced=true;ringBonusClock=999;scoreSigilClock=999;
       player.x=132;player.y=GROUND-player.h;player.vy=0;player.jumps=0;player.flight=0;player.sliding=false;
       startExpansionBoss('THE MIRROR WARDEN',60,26000,'mirrorWarden');
+    }else if(id==='prism-boss-showcase'){
+      score=500000;activeBiomeTier=biomeTierForScore(score);
+      bossIntroduced=true;secondBossIntroduced=true;thirdBossIntroduced=true;fourthBossIntroduced=true;
+      boss=null;bossProjectiles=[];EXPANSION.boss=null;EXPANSION.shots=[];EXPANSION.enemies=[];EXPANSION.hazards=[];EXPANSION.pickups=[];EXPANSION.echoWaves=[];
+      obstacles=[];rings=[];emeralds=[];shields=[];scoreSigils=[];particles=[];trail=[];worldDetails=[];embers=[];
+      spawnClock=999;ringClock=999;emeraldClock=999;shieldClock=999;
+      EXPANSION.spawnClock=999;EXPANSION.hazardClock=999;EXPANSION.pickupClock=999;EXPANSION.ghostAppearanceClock=999;EXPANSION.shadowPursuitClock=999;
+      UPGRADE.lastStandTimer=0;UPGRADE.eventClock=999;UPGRADE.starClock=999;UPGRADE.bloodMoonClock=999;UPGRADE.choiceClock=999;UPGRADE.choiceActive=false;
+      player.invuln=0;shieldTimer=0;landingGrace=0;dashTimer=0;player.x=132;player.y=GROUND-player.h;player.vy=0;player.jumps=0;player.flight=0;player.sliding=false;
+      EXPANSION.phaseTimer=0;EXPANSION.echoDashTimer=0;EXPANSION.repriseTimer=0;EXPANSION.glitchShieldTimer=0;EXPANSION.voidStepTimer=0;EXPANSION.reboundCharges=0;
+      EXPANSION.gravityShiftClock=999;EXPANSION.collapseAnnounced=true;EXPANSION.nightmareAnnounced=true;ringBonusClock=999;scoreSigilClock=999;
+      rainSchedule.forEach(event=>event.done=true);bloodRainSchedule.forEach(event=>event.done=true);stormSchedule.forEach(event=>event.done=true);
+      cinderfallSchedule.forEach(event=>event.done=true);voidAuroraSchedule.forEach(event=>event.done=true);fractureBloomSchedule.forEach(event=>event.done=true);starfallSchedule.forEach(event=>event.done=true);
+      rainTimer=0;rainBlend=0;rainDrops=[];rainWind=0;rainKind='normal';
+      startExpansionBoss('THE PRISM WARDEN',66,42000,'prismWarden');
     }else if(id==='sentinel-showcase'){
       score=150000;activeBiomeTier=biomeTierForScore(score);
       bossIntroduced=true;secondBossIntroduced=true;thirdBossIntroduced=true;fourthBossIntroduced=true;
@@ -3434,6 +3449,7 @@
         projectiles:EXPANSION.shots.length
       },
       legacyBossEncounterActive:legacyBossEncounterActive(),simultaneousBossEncounters:legacyBossEncounterActive()&&!!EXPANSION.boss,
+      prismWarden:{active:boss?.kind==='prismWarden',projectiles:EXPANSION.shots.filter(sh=>sh.kind==='prismArc').length,projectilesValid:prismProjectileDataValid,warningSeconds:Number((boss?.kind==='prismWarden'?boss.warning:0).toFixed(2)),safeLaneY:Number(boss?.kind==='prismWarden'?(boss.warningPlan?.safeLaneY||0):0),contacts:boss?.kind==='prismWarden'?(boss.contacts||0):0,protectedContacts:boss?.kind==='prismWarden'?(boss.protectedContacts||0):0,damageContacts:boss?.kind==='prismWarden'?(boss.damageContacts||0):0,lastContact:boss?.kind==='prismWarden'?boss.lastContact:null},
       boss:boss?{name:boss.name,kind:boss.kind,timeLeft:Number(boss.timer.toFixed(2)),cores:boss.cores,stage:boss.stage,volley:boss.volley,
         weaknessTime:Number(boss.weaknessTimer.toFixed(2)),warningSeconds:Number((boss.warning||0).toFixed(2)),safeLaneY:boss.warningPlan?Math.round(boss.warningPlan.safeLaneY):null,
         lightningShots:EXPANSION.shots.filter(sh=>sh.kind==='tempestArc').length,contacts:boss.contacts||0,protectedContacts:boss.protectedContacts||0,damageContacts:boss.damageContacts||0,lastContact:boss.lastContact||'NONE'}:null,
@@ -3482,6 +3498,8 @@
     const stormTimerSafe=()=>Number.isFinite(stormStrikeClock)&&stormStrikeClock>=0&&stormStrikeWarning>=0&&stormStrikeActive>=0;
     const cinderProjectileDataValid=EXPANSION.shots.every(sh=>sh.kind!=='cinderArc'||[sh.x,sh.y,sh.baseY,sh.age,sh.vy,sh.phase].every(Number.isFinite)&&sh.age>=0);
     const mirrorProjectileDataValid=EXPANSION.shots.filter(sh=>sh.kind==='mirrorShard').every(sh=>[sh.x,sh.y,sh.baseY,sh.age,sh.vy,sh.phase,sh.speed,sh.w,sh.h].every(Number.isFinite)&&sh.age>=0&&sh.speed>0&&sh.w>0&&sh.h>0);
+    const prismProjectileDataValid=EXPANSION.shots.filter(sh=>sh.kind==='prismArc').every(sh=>[sh.x,sh.y,sh.baseY,sh.age,sh.vy,sh.phase,sh.speed,sh.w,sh.h].every(Number.isFinite)&&sh.age>=0&&sh.speed>0&&sh.w>0&&sh.h>0);
+    const prismWarningValid=!boss||boss.kind!=='prismWarden'||(Number.isFinite(boss.warning)&&boss.warning>=0&&(!boss.warningPlan||(Array.isArray(boss.warningPlan.offsets)&&Number.isInteger(boss.warningPlan.gapIndex)&&boss.warningPlan.gapIndex>=0&&boss.warningPlan.gapIndex<boss.warningPlan.offsets.length&&[boss.warningPlan.safeLaneY,boss.warningPlan.safeLaneStartY,boss.warningPlan.prismGapDrift].every(Number.isFinite)&&boss.warningPlan.safeLaneY>=30&&boss.warningPlan.safeLaneY<=GROUND-30)));
     const mirrorWarningValid=!boss||boss.kind!=='mirrorWarden'||(Number.isFinite(boss.warning)&&boss.warning>=0&&(!boss.warningPlan||(Array.isArray(boss.warningPlan.offsets)&&Number.isInteger(boss.warningPlan.gapIndex)&&boss.warningPlan.gapIndex>=0&&boss.warningPlan.gapIndex<boss.warningPlan.offsets.length&&Number.isFinite(boss.warningPlan.safeLaneY)&&boss.warningPlan.safeLaneY>=30&&boss.warningPlan.safeLaneY<=GROUND-30)));
     const tempestProjectileDataValid=EXPANSION.shots.filter(sh=>sh.kind==='tempestArc').every(sh=>
       [sh.x,sh.y,sh.baseY,sh.age,sh.vy,sh.phase,sh.speed,sh.w,sh.h].every(Number.isFinite)&&sh.age>=0&&sh.speed>0&&sh.w>0&&sh.h>0);
@@ -3575,6 +3593,10 @@
       ['Cinder Regent registration',UPGRADE_BOSSES.some(b=>b[0]==='THE CINDER REGENT'&&b[1]===330000),'330K boss · cinder volley pattern'],
       ['Mirror Warden registration',UPGRADE_BOSSES.some(b=>b[0]==='THE MIRROR WARDEN'&&b[1]===360000)&&TEST_BOSS_FLAGS.includes('boss360Done'),'360K boss · mirror shard volley pattern'],
       ['Mirror Warden trajectory',mirrorProjectileDataValid,'All mirror shards have finite, bounded trajectory data'],
+       ['Prism Warden registration',UPGRADE_BOSSES.some(b=>b[0]==='THE PRISM WARDEN'&&b[1]===500000)&&TEST_BOSS_FLAGS.includes('boss500Done'),'500K boss · 66s · three-core vulnerability system'],
+       ['Prism Warden projectile geometry',prismProjectileDataValid,EXPANSION.shots.filter(sh=>sh.kind==='prismArc').length+' active crystal arcs · swept collision geometry'],
+       ['Prism Warden telegraph lane',prismWarningValid,boss?.kind==='prismWarden'&&boss.warning>0?'PRISM GAP · '+boss.warning.toFixed(2)+'s · target Y '+Math.round(boss.warningPlan?.safeLaneY||0):'Rotating safe-lane prediction ready'],
+       ['Prism Warden sandbox staging',!UPGRADE.testMode||UPGRADE.testScenario!=='prism-boss-showcase'||(boss?.kind==='prismWarden'&&UPGRADE.lastStandTimer===0&&player.invuln===0&&shieldTimer===0&&landingGrace===0&&EXPANSION.spawnClock>=999&&EXPANSION.hazardClock>=999&&UPGRADE.eventClock>=999&&UPGRADE.starClock>=999&&UPGRADE.bloodMoonClock>=999&&UPGRADE.choiceClock>=999),'66s boss practice · damage enabled · ambient events isolated'],
       ['Mirror Warden telegraph',mirrorWarningValid,boss?.kind==='mirrorWarden'&&boss.warning>0?'Reflection gap warning '+boss.warning.toFixed(2)+'s':'Moving safe-lane prediction ready'],
       ['Mirror Warden sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='mirror-boss-showcase'||(boss?.kind==='mirrorWarden'&&UPGRADE.lastStandTimer===0&&player.invuln===0&&shieldTimer===0&&EXPANSION.spawnClock>=999&&EXPANSION.hazardClock>=999&&UPGRADE.eventClock>=999&&fractureBloomSchedule[0]?.done===true),'60s boss practice · spawning/events suppressed · damage enabled'],
       ['Cinder projectile stability',cinderProjectileDataValid,EXPANSION.shots.filter(sh=>sh.kind==='cinderArc').length+' active arcs · finite anchored trajectories'],
@@ -3646,6 +3668,7 @@
       '<button type="button" data-sandbox="cinderfall-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#3a251a;color:#ffe4c5;border:1px solid #b78054;border-radius:3px">CINDERFALL WEATHER</button>'+
         '<button type="button" data-sandbox="fracture-bloom-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#25203d;color:#e7e1ff;border:1px solid #8d82c9;border-radius:3px">FRACTURE BLOOM</button>'+
         '<button type="button" data-sandbox="mirror-boss-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#152d3d;color:#d7f4ff;border:1px solid #6aa7c7;border-radius:3px">MIRROR WARDEN BOSS</button>'+
+      '<button type="button" data-sandbox="prism-boss-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#211d3a;color:#ece3ff;border:1px solid #8978c5;border-radius:3px">PRISM WARDEN BOSS</button>'+
       '<button type="button" data-sandbox="void-aurora-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#102c3b;color:#d4fff3;border:1px solid #5aafad;border-radius:3px">VOID AURORA TEST</button>'+
       '<button type="button" data-sandbox="starfall-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#211d3a;color:#ece3ff;border:1px solid #8978c5;border-radius:3px">BLACK STARFALL</button>'+
       '<button type="button" data-sandbox="tempest-boss-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#102b3d;color:#d7f5ff;border:1px solid #4e9cc1;border-radius:3px">TEMPEST ARCHON BOSS TEST</button>'+
