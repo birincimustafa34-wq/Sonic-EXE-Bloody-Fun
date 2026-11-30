@@ -347,3 +347,10 @@ Test Lab now includes an isolated **RIFT CONTRACT TEST** scenario. Its records-d
 - Reused immutable weather-cloud layout definitions to reduce transient per-frame allocations without reducing particle density, animation count, or visual detail.
 
 Static JavaScript parse and source-invariant checks are required before each commit. Browser-level attack and rendering checks are still required before labelling these new encounters fully gameplay-verified.
+
+
+### Eclipse Corona — November 30, 2026
+
+Added **ECLIPSE CORONA** as a late-game ambient event in the **535,000–555,000** score band, with a randomized 22–27 second duration. The event renders a layered eclipse disk, restrained coronal rays, three orbital arcs, and deterministic star glints. It is visual-only: no rain-drop collection, particles, lightning, hitboxes, damage, score, or movement modifiers are created. A records-disabled **ECLIPSE CORONA** Test Lab scenario isolates the event, and the live diagnostic report checks its schedule, zero-drop staging, protection state, and non-overlapping weather windows. The Canvas renderer uses fixed-count loops and does not construct per-frame particle arrays.
+
+Static validation: inline JavaScript parse passed; the new schedule, scheduler path, renderer path, isolated Test Lab scenario, button registration, diagnostic assertions, and weather-window counts were checked before commit. Live browser rendering and device profiling remain outstanding because the browser automation service could not start in this session.
