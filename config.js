@@ -57,7 +57,8 @@ window.BLOODY_FLIGHT_CONFIG = {
     bossChoir: "",
     bossMirror: "",
     bossJudge: "",
-    bossArchitect: ""
+    bossArchitect: "",
+    bossPrism: ""
   },
   colors: {
     ringOuter: "#760008",
