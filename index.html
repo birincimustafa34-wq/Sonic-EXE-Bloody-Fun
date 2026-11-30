@@ -3116,6 +3116,8 @@
       if(stormSchedule[0])stormSchedule[0].done=true;
       UPGRADE.eventClock=999;UPGRADE.starClock=999;UPGRADE.bloodMoonClock=999;UPGRADE.choiceClock=999;UPGRADE.choiceActive=false;EXPANSION.gravityShiftClock=999;EXPANSION.collapseAnnounced=true;EXPANSION.nightmareAnnounced=true;ringBonusClock=999;scoreSigilClock=999;
       startRainEvent(19,'storm');
+      // Make the first warning deterministic and directly observable in the practice lane.
+      stormStrikeX=player.x+player.w/2;stormStrikeClock=.12;
     }else if(id==='audio-showcase'){
       score=0;activeBiomeTier=0;updateBiomeTransition(.016);
       audioTestTimer=.25;audioTestIndex=0;audioTestCue='READY';
@@ -3661,6 +3663,7 @@
       ['Cinder Regent milestone',UPGRADE_BOSSES.some(b=>b[0]==='THE CINDER REGENT'&&b[1]===330000)&&TEST_BOSS_FLAGS.includes('boss330Done'),'330K boss · own projectile pattern and model'],
       ['Tempest Archon boss',UPGRADE_BOSSES.some(b=>b[0]==='THE TEMPEST ARCHON'&&b[1]===300000)&&TEST_BOSS_FLAGS.includes('boss300Done')&&(!UPGRADE.testMode||UPGRADE.testScenario!=='tempest-boss-showcase'||EXPANSION.boss?.kind==='tempest'),'300K boss · diagonal lightning formations · 3 core weak-point windows'],
       ['Electrical storm sandbox isolation',!UPGRADE.testMode||UPGRADE.testScenario!=='storm-showcase'||(rainTimer>0&&rainKind==='storm'&&UPGRADE.lastStandTimer>0&&spawnClock>=999&&EXPANSION.spawnClock>=999&&stormSchedule[0]?.done===true),'Storm preview active · hazards/spawns suppressed · records disabled'],
+      ['Storm first-strike staging',!UPGRADE.testMode||UPGRADE.testScenario!=='storm-showcase'||(stormStrikeX===player.x+player.w/2&&stormStrikeClock>0&&stormStrikeCount===0),'First 1.02s warning starts in the player lane · stand still or dodge deliberately'],
       ['Tempest Archon sandbox staging',!UPGRADE.testMode||UPGRADE.testScenario!=='tempest-boss-showcase'||(EXPANSION.boss?.kind==='tempest'&&UPGRADE.lastStandTimer===0&&player.invuln===0&&shieldTimer===0&&EXPANSION.spawnClock>=999&&EXPANSION.hazardClock>=999&&UPGRADE.eventClock>=999&&UPGRADE.starClock>=999&&UPGRADE.bloodMoonClock>=999&&UPGRADE.choiceClock>=999&&EXPANSION.gravityShiftClock>=999),'52s boss practice · ambient events isolated · damage enabled'],
       ['Tempest Archon render position',!UPGRADE.testMode||UPGRADE.testScenario!=='tempest-boss-showcase'||(Number.isFinite(EXPANSION.boss?.x)&&Number.isFinite(EXPANSION.boss?.y)&&EXPANSION.boss.x>W*.65&&EXPANSION.boss.y>=0&&EXPANSION.boss.y<GROUND),'Visible boss anchor · upper-right arena'],
       ['Tempest lightning collision geometry',typeof sweptProjectileHit==='function'&&tempestProjectileDataValid,'Swept hit detection · '+EXPANSION.shots.filter(sh=>sh.kind==='tempestArc').length+' live bolts validated'],
