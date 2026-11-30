@@ -3025,6 +3025,19 @@
       UPGRADE.eventClock=999;UPGRADE.starClock=999;UPGRADE.bloodMoonClock=999;UPGRADE.choiceClock=999;UPGRADE.choiceActive=false;EXPANSION.gravityShiftClock=999;EXPANSION.collapseAnnounced=true;EXPANSION.nightmareAnnounced=true;ringBonusClock=999;scoreSigilClock=999;
       if(voidAuroraSchedule[0])voidAuroraSchedule[0].done=true;
       startRainEvent(22,'aurora');
+    }else if(id==='starfall-showcase'){
+      score=470000;activeBiomeTier=biomeTierForScore(score);
+      bossIntroduced=true;secondBossIntroduced=true;thirdBossIntroduced=true;fourthBossIntroduced=true;
+      boss=null;bossProjectiles=[];EXPANSION.boss=null;EXPANSION.shots=[];EXPANSION.enemies=[];EXPANSION.hazards=[];EXPANSION.pickups=[];EXPANSION.echoWaves=[];
+      obstacles=[];rings=[];emeralds=[];shields=[];scoreSigils=[];particles=[];trail=[];worldDetails=[];embers=[];
+      spawnClock=999;ringClock=999;emeraldClock=999;shieldClock=999;EXPANSION.spawnClock=999;EXPANSION.hazardClock=999;EXPANSION.pickupClock=999;EXPANSION.ghostAppearanceClock=999;EXPANSION.shadowPursuitClock=999;
+      UPGRADE.lastStandTimer=999;player.invuln=999;player.x=132;player.y=GROUND-player.h;player.vy=0;player.jumps=0;player.flight=0;player.sliding=false;
+      rainSchedule.forEach(event=>event.done=true);bloodRainSchedule.forEach(event=>event.done=true);stormSchedule.forEach(event=>event.done=true);
+      cinderfallSchedule.forEach(event=>event.done=true);voidAuroraSchedule.forEach(event=>event.done=true);fractureBloomSchedule.forEach(event=>event.done=true);
+      if(starfallSchedule[0])starfallSchedule[0].done=true;
+      UPGRADE.eventClock=999;UPGRADE.starClock=999;UPGRADE.bloodMoonClock=999;UPGRADE.choiceClock=999;UPGRADE.choiceActive=false;
+      EXPANSION.gravityShiftClock=999;EXPANSION.collapseAnnounced=true;EXPANSION.nightmareAnnounced=true;ringBonusClock=999;scoreSigilClock=999;
+      startRainEvent(22,'starfall');
     }else if(id==='storm-showcase'){
       score=310000;activeBiomeTier=biomeTierForScore(score);
       bossIntroduced=true;secondBossIntroduced=true;thirdBossIntroduced=true;fourthBossIntroduced=true;
@@ -3534,6 +3547,7 @@
       ['Void Aurora schedule',voidAuroraSchedule.length===1&&voidAuroraSchedule[0].min===VOID_AURORA_SCORE_BANDS[0][0]&&voidAuroraSchedule[0].max===VOID_AURORA_SCORE_BANDS[0][1],rainKind==='aurora'?'VOID AURORA · '+rainTimer.toFixed(1)+'s':'390K–410K late-game event'],
       ['Fracture Bloom schedule',fractureBloomSchedule.length===1&&fractureBloomSchedule[0].min===FRACTURE_BLOOM_SCORE_BANDS[0][0]&&fractureBloomSchedule[0].max===FRACTURE_BLOOM_SCORE_BANDS[0][1],rainKind==='bloom'?'FRACTURE BLOOM · '+rainTimer.toFixed(1)+'s':'435K–455K non-damaging event'],
       ['Black Starfall schedule',starfallSchedule.length===1&&starfallSchedule[0].min===STARFALL_SCORE_BANDS[0][0]&&starfallSchedule[0].max===STARFALL_SCORE_BANDS[0][1],rainKind==='starfall'?'BLACK STARFALL · '+rainTimer.toFixed(1)+'s':'470K–490K · visual-only'],
+      ['Black Starfall sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='starfall-showcase'||(rainTimer>0&&rainKind==='starfall'&&starfallSchedule[0]?.done===true&&UPGRADE.lastStandTimer>0&&spawnClock>=999&&EXPANSION.spawnClock>=999),'Fixed star paths · no rain drops, particles, hitboxes or damage'],
       ['Fracture Bloom sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='fracture-bloom-showcase'||(rainTimer>0&&rainKind==='bloom'&&fractureBloomSchedule[0]?.done===true&&UPGRADE.lastStandTimer>0&&spawnClock>=999&&EXPANSION.spawnClock>=999),'Fixed curves and 18 crystal motes · no hitboxes or particles'],
       ['Fracture Crown biome',BIOME_INFO.length===5&&BIOME_INFO[4].name==='THE FRACTURE CROWN'&&biomeTierForScore(420000)===4,BIOME_INFO[activeBiomeTier]?.name+' · tier '+activeBiomeTier+' · unlock 420K'],
       ['Void Aurora sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='void-aurora-showcase'||(rainTimer>0&&rainKind==='aurora'&&voidAuroraSchedule[0]?.done===true&&UPGRADE.lastStandTimer>0&&spawnClock>=999&&EXPANSION.spawnClock>=999),'Non-damaging ribbon preview · isolated late-game scene'],
@@ -3615,6 +3629,7 @@
         '<button type="button" data-sandbox="fracture-bloom-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#25203d;color:#e7e1ff;border:1px solid #8d82c9;border-radius:3px">FRACTURE BLOOM</button>'+
         '<button type="button" data-sandbox="mirror-boss-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#152d3d;color:#d7f4ff;border:1px solid #6aa7c7;border-radius:3px">MIRROR WARDEN BOSS</button>'+
       '<button type="button" data-sandbox="void-aurora-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#102c3b;color:#d4fff3;border:1px solid #5aafad;border-radius:3px">VOID AURORA TEST</button>'+
+      '<button type="button" data-sandbox="starfall-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#211d3a;color:#ece3ff;border:1px solid #8978c5;border-radius:3px">BLACK STARFALL</button>'+
       '<button type="button" data-sandbox="tempest-boss-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#102b3d;color:#d7f5ff;border:1px solid #4e9cc1;border-radius:3px">TEMPEST ARCHON BOSS TEST</button>'+
         '<button type="button" data-sandbox="biome-glass" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#24142b;color:#f3e5ff;border:1px solid #86569b;border-radius:3px">GLASS WASTES</button>'+
         '<button type="button" data-sandbox="biome-cathedral" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#24142b;color:#f3e5ff;border:1px solid #86569b;border-radius:3px">STATIC CATHEDRAL</button>'+
