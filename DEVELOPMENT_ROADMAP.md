@@ -260,6 +260,10 @@ The new **ELECTRICAL STORM** schedule uses one randomized activation threshold i
 
 Particle lifetime updates now compact the existing particle array in place rather than allocating a fresh filtered array on every update tick. Particle motion, lifetime rules, drawing, and density are unchanged. This is an allocation/garbage-collection refinement, not a reduction in visual quality.
 
+### Long-run replay and HUD allocation refinement
+
+The 1,500-entry ghost recorder now writes into a circular buffer after it fills, avoiding a full-array shift operation on every 0.12-second sample. The save path rotates the bounded buffer into chronological order once, preserving the replay data. The boss HUD's live lightning-bolt count uses a direct loop rather than a per-frame filtered-array allocation. The Test Lab reports and validates the replay buffer capacity and write index.
+
 ### Verification scope
 
 The updated inline game script passes a JavaScript parse check and source-level invariants cover the new enemy, boss, projectile style, storm schedule, telegraph timers, and isolated test controls. The Test Lab adds six checks for the Tempest enemy/boss, electrical-storm scheduling/telegraph state, and both isolated scenario launch states. These source checks are not a substitute for a full manual browser playthrough, especially for timing and collision feel.
