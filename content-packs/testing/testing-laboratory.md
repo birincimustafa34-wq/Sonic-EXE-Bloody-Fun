@@ -243,3 +243,15 @@ The weather previews mark already-passed score windows as completed so an older 
 The **TEMPEST ARCHON BOSS TEST** is a lethal combat practice scenario, not a protected showcase. It explicitly clears Last Stand, player invulnerability, shields, landing grace, Phase Shift, Echo Dash, Rift Reprise, Glitch Shield, Void Step, rebound charges, and Shadow Dash before starting the boss. A direct hit from an electric volley must trigger the normal hit/game-over path. The shared boss initializer now seeds its upper-right render coordinates before the first frame, avoiding a one-frame undefined-position draw. The HUD states that lightning contact is lethal during this test.
 
 The live Test Lab checks that the Tempest scenario has no automatic protection, that the boss render coordinates are finite and in the arena, and that the boss/spawn isolation remains active. Ambient score events, weather windows, gravity shifts, star/blood-moon events, choices, and bonus pickup clocks are held during this scenario so unrelated events cannot obscure the boss pattern. This separates a genuine collision test from a visual-only preview.
+
+## Black Starfall and Prism content pack
+
+**BLACK STARFALL** is a randomized **470K–490K**, 20–25 second visual-only weather event. It uses a static-count meteor field and a rotating dark stellar core. It creates no rain drops, gameplay particles, collision, damage, or score change. Use the records-disabled **BLACK STARFALL** sandbox to preview it. The weather-window integrity check now includes the additional score band.
+
+**PRISM WEAVER** enters the enemy pool at **465K**. Its **PRISM LOCK** targets the player's vertical lane for **1.05 seconds**, then it performs a **0.72-second** curved weave lunge. A narrow vertical near miss awards **170 score and 12 FLOW** once per attack. The isolated **PRISM WEAVER TEST** stages one protected enemy and suppresses normal spawns.
+
+**THE PRISM WARDEN** begins at **500K**, lasts **66 seconds**, and awards **42,000 score** on defeat. It uses the shared three-core weakness system. Its crystal patterns widen from five to seven to nine lanes across three stages; the safe gap rotates on each volley. A stage-dependent **1.00 / 0.92 / 0.84 second** telegraph previews the moving safe corridor. Crystal projectiles use swept collision detection so fast crossings between frames are still registered. The **PRISM WARDEN BOSS** sandbox is intentionally damage-enabled: it clears Last Stand, invulnerability, shields, landing grace, movement protections, unrelated spawns and weather. Test Lab reports projectile geometry, safe-lane bounds, contact counters, and staging state.
+
+These checks validate source data and current live state. The boss's difficulty, player readability, and long-run frame pacing still require interactive browser playthroughs.
+
+The rain renderer now reuses fixed cloud-layout constants rather than allocating a fresh cloud-object array every frame; the same animated cloud positions and render density are retained.
