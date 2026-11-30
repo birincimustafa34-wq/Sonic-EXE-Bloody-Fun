@@ -175,3 +175,23 @@ Mobil güç arayüzünde yetenek seçimi ile yeteneği etkinleştirme birbirinde
 
 ### Test Lab izolasyonu
 Yüksek skorlu Lancer, Cinder Regent, Cinderfall ve Void Aurora önizlemeleri, normal koşunun eski boss karşılaşmalarını başlatan sayaçlarını bastırır. Hava olaylarının önizlemeleri de önceki skor pencerelerini tamamlanmış işaretleyerek yeni test sırasında eski yağışların sıraya girmesini önler.
+
+## 14) Black Starfall ve Prism içerik paketi
+
+### BLACK STARFALL
+
+**470.000–490.000** skor bandında her koşuda bir kez başlayan **20–25 saniyelik** görsel bir gökyüzü olayıdır. Karanlık yıldız alanı, yörüngeli bir karadelik ve 18 sabit animasyonlu meteor izi kullanır. Yağmur parçacığı, hitbox, hasar veya skor cezası üretmez. Test Lab'deki **BLACK STARFALL** senaryosunda doğrudan önizlenebilir.
+
+### PRISM WEAVER
+
+**465.000** puanda düşman havuzuna giren kristal avcıdır. Oyuncunun dikey hattını hedefleyen **1,05 saniyelik PRISM LOCK** uyarısından sonra **0,72 saniyelik** dalgalı bir geçiş yapar. Hücum çizgisini kıl payı ıskalamak, saldırı başına bir kez **170 puan + 12 FLOW** değerinde **PRISM WEAVE** ödülü verir. Eski düşmanların saldırıları değiştirilmez.
+
+### THE PRISM WARDEN
+
+**500.000** puanda başlayan, **66 saniyelik** üç çekirdekli boss karşılaşmasıdır; yenildiğinde **42.000 puan** verir. Üç aşamada kristal salvoları sırasıyla 5, 7 ve 9 şerit kullanır. Güvenli boşluk her salvo sırasında döner; atıştan önce yaklaşık **1,00 / 0,92 / 0,84 saniyelik** uyarı ve tahmini güvenli koridor gösterilir. Mermiler hafif dikey eğim taşır, dar swept-hitbox ile kareler arasındaki hızlı temaslar da denetlenir. Yenilgi **PRISM WARDEN** başarımını açar.
+
+Test Lab'de **PRISM WEAVER TEST** ve hasar-etkin **PRISM WARDEN BOSS** senaryoları bulunur. İki senaryo da normal kayıtları ve başarımları değiştirmeyen sandbox modunda çalışır.
+
+### Render verimliliği
+
+Yağmur/hava çizimindeki üç kayan bulutun yerleşimi artık sabit bir şablondan hesaplanır; her kare yeni bulut nesnesi dizisi oluşturulmaz. Görsel katman sayısı, meteor sayısı ve çizim kalitesi korunur.
