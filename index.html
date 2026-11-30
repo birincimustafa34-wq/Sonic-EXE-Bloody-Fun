@@ -2901,6 +2901,39 @@
   ];
 
   const TEST_BOSS_FLAGS=['boss85Done','boss110Done','boss135Done','boss150Done','boss165Done','boss175Done','boss185Done','boss200Done','boss215Done','boss250Done','boss275Done','boss300Done','boss330Done','boss360Done','boss500Done'];
+  const PRISM_WARDEN_LANE_PATTERNS=Object.freeze({
+    1:Object.freeze([-104,-52,0,52,104]),
+    2:Object.freeze([-144,-96,-48,0,48,96,144]),
+    3:Object.freeze([-176,-132,-88,-44,0,44,88,132,176])
+  });
+  function prismWardenPatternGeometryValid(){
+    const inset=34,travelSamples=12,playerSamples=12;
+    for(let stage=1;stage<=3;stage++){
+      const offsets=PRISM_WARDEN_LANE_PATTERNS[stage],count=offsets.length;
+      if(count!==stage*2+3||offsets.some((value,index)=>!Number.isFinite(value)||Math.abs(value)>(GROUND-60)/2||(index>0&&value<=offsets[index-1])))return false;
+      const visited=new Set();
+      for(let volley=1;volley<=count;volley++){
+        const gapIndex=(volley*2+stage*3)%count;visited.add(gapIndex);
+        const direction=volley%2===0?1:-1;
+        const drift=direction*(stage===1?14:stage===2?19:24)*(gapIndex-(count-1)/2)*.16;
+        const startOffset=offsets[gapIndex];
+        for(let t=0;t<=travelSamples;t++){
+          const travelTime=.8+t*.1,endOffset=startOffset+drift*travelTime+Math.sin(travelTime*6)*8;
+          const minCenter=Math.max(inset-startOffset,inset-endOffset);
+          const maxCenter=Math.min(GROUND-inset-startOffset,GROUND-inset-endOffset);
+          if(!Number.isFinite(endOffset)||minCenter>maxCenter)return false;
+          for(let p=0;p<=playerSamples;p++){
+            const desired=75+(GROUND-90-75)*p/playerSamples;
+            const center=Math.max(minCenter,Math.min(maxCenter,desired));
+            const startY=center+startOffset,endY=center+endOffset;
+            if(startY<inset-1e-8||startY>GROUND-inset+1e-8||endY<inset-1e-8||endY>GROUND-inset+1e-8)return false;
+          }
+        }
+      }
+      if(visited.size!==count)return false;
+    }
+    return true;
+  }
   function setupTestingScenario(id){
     if(!UPGRADE.testMode)return;
     for(const key of TEST_BOSS_FLAGS)EXPANSION[key]=true;
@@ -3506,8 +3539,8 @@
       boss.warningPlan.offsets.every(offset=>Number.isFinite(offset)&&Math.abs(offset)<=(GROUND-60)/2)&&
       Number.isInteger(boss.warningPlan.gapIndex)&&boss.warningPlan.gapIndex>=0&&boss.warningPlan.gapIndex<boss.warningPlan.offsets.length&&
       [boss.warningPlan.center,boss.warningPlan.safeLaneY,boss.warningPlan.safeLaneStartY,boss.warningPlan.prismGapDrift].every(Number.isFinite)&&
-      boss.warningPlan.safeLaneY>=30&&boss.warningPlan.safeLaneY<=GROUND-30&&
-      boss.warningPlan.safeLaneStartY>=30&&boss.warningPlan.safeLaneStartY<=GROUND-30
+      boss.warningPlan.safeLaneY>=34&&boss.warningPlan.safeLaneY<=GROUND-34&&
+      boss.warningPlan.safeLaneStartY>=34&&boss.warningPlan.safeLaneStartY<=GROUND-34
     )));
     const mirrorWarningValid=!boss||boss.kind!=='mirrorWarden'||(Number.isFinite(boss.warning)&&boss.warning>=0&&(!boss.warningPlan||(Array.isArray(boss.warningPlan.offsets)&&Number.isInteger(boss.warningPlan.gapIndex)&&boss.warningPlan.gapIndex>=0&&boss.warningPlan.gapIndex<boss.warningPlan.offsets.length&&Number.isFinite(boss.warningPlan.safeLaneY)&&boss.warningPlan.safeLaneY>=30&&boss.warningPlan.safeLaneY<=GROUND-30)));
     const tempestProjectileDataValid=EXPANSION.shots.filter(sh=>sh.kind==='tempestArc').every(sh=>
@@ -3604,7 +3637,8 @@
       ['Mirror Warden trajectory',mirrorProjectileDataValid,'All mirror shards have finite, bounded trajectory data'],
        ['Prism Warden registration',UPGRADE_BOSSES.some(b=>b[0]==='THE PRISM WARDEN'&&b[1]===500000)&&TEST_BOSS_FLAGS.includes('boss500Done'),'500K boss · 66s · three-core vulnerability system'],
        ['Prism Warden projectile geometry',prismProjectileDataValid,EXPANSION.shots.filter(sh=>sh.kind==='prismArc').length+' active crystal arcs · swept collision geometry'],
-       ['Prism Warden telegraph lane',prismWarningValid,boss?.kind==='prismWarden'&&boss.warning>0?'STAGE '+boss.stage+' · '+(boss.warningPlan?.offsets.length||0)+' lanes · PRISM GAP '+boss.warning.toFixed(2)+'s · target Y '+Math.round(boss.warningPlan?.safeLaneY||0):'Rotating 5/7/9-lane safe-path prediction ready'],
+       ['Prism Warden pattern geometry',prismWardenPatternGeometryValid(),'All 5/7/9-lane patterns rotate through every gap · safe inset 34px · 0.8–2.0s travel'],
+      ['Prism Warden telegraph lane',prismWarningValid,boss?.kind==='prismWarden'&&boss.warning>0?'STAGE '+boss.stage+' · '+(boss.warningPlan?.offsets.length||0)+' lanes · PRISM GAP '+boss.warning.toFixed(2)+'s · target Y '+Math.round(boss.warningPlan?.safeLaneY||0):'Rotating 5/7/9-lane safe-path prediction ready'],
        ['Prism Warden sandbox staging',!UPGRADE.testMode||UPGRADE.testScenario!=='prism-boss-showcase'||(boss?.kind==='prismWarden'&&UPGRADE.lastStandTimer===0&&player.invuln===0&&shieldTimer===0&&landingGrace===0&&EXPANSION.spawnClock>=999&&EXPANSION.hazardClock>=999&&UPGRADE.eventClock>=999&&UPGRADE.starClock>=999&&UPGRADE.bloodMoonClock>=999&&UPGRADE.choiceClock>=999),'66s boss practice · damage enabled · ambient events isolated'],
       ['Mirror Warden telegraph',mirrorWarningValid,boss?.kind==='mirrorWarden'&&boss.warning>0?'Reflection gap warning '+boss.warning.toFixed(2)+'s':'Moving safe-lane prediction ready'],
       ['Mirror Warden sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='mirror-boss-showcase'||(boss?.kind==='mirrorWarden'&&UPGRADE.lastStandTimer===0&&player.invuln===0&&shieldTimer===0&&EXPANSION.spawnClock>=999&&EXPANSION.hazardClock>=999&&UPGRADE.eventClock>=999&&fractureBloomSchedule[0]?.done===true),'60s boss practice · spawning/events suppressed · damage enabled'],
@@ -3920,9 +3954,10 @@
       const travelTime=Math.max(0,(W-115-(player.x-25))/plan.shotSpeed);
       const startOffset=plan.offsets[plan.gapIndex];
       const laneDrift=b.kind==='mirrorWarden'?plan.mirrorGapDrift:b.kind==='prismWarden'?plan.prismGapDrift:plan.cinderDrift;
-      const endOffset=startOffset+laneDrift*travelTime+Math.sin(travelTime*6)*(b.kind==='prismWarden'?7:b.kind==='mirrorWarden'?6:5);
-      const minCenter=Math.max(30-startOffset,30-endOffset);
-      const maxCenter=Math.min(GROUND-30-startOffset,GROUND-30-endOffset);
+      const endOffset=startOffset+laneDrift*travelTime+Math.sin(travelTime*6)*(b.kind==='prismWarden'?8:b.kind==='mirrorWarden'?6:5);
+      const safeInset=b.kind==='prismWarden'?34:30;
+      const minCenter=Math.max(safeInset-startOffset,safeInset-endOffset);
+      const maxCenter=Math.min(GROUND-safeInset-startOffset,GROUND-safeInset-endOffset);
       plan.center=Math.max(minCenter,Math.min(maxCenter,plan.center));
       plan.safeLaneStartY=plan.center+startOffset;
       plan.safeLaneY=plan.center+endOffset;
@@ -3936,7 +3971,7 @@
         const tempestOffsets=stage===1?[-105,-35,35,105]:stage===2?[-154,-77,0,77,154]:[-180,-120,-60,0,60,120,180];
         const cinderOffsets=stage===1?[-108,-36,36,108]:stage===2?[-162,-108,-54,0,54,108,162]:[-198,-144,-90,-36,18,72,126,180];
         const mirrorOffsets=stage===1?[-108,-54,0,54,108]:stage===2?[-162,-108,-54,0,54,108,162]:[-198,-148.5,-99,-49.5,0,49.5,99,148.5,198];
-        const prismOffsets=stage===1?[-104,-52,0,52,104]:stage===2?[-144,-96,-48,0,48,96,144]:[-176,-132,-88,-44,0,44,88,132,176];
+        const prismOffsets=PRISM_WARDEN_LANE_PATTERNS[stage];
         const offsets=b.kind==='tempest'?tempestOffsets:b.kind==='cinderRegent'?cinderOffsets:b.kind==='mirrorWarden'?mirrorOffsets:b.kind==='prismWarden'?prismOffsets:b.kind==='redJudge'?(stage===1?[-105,0,105]:stage===2?[-145,-70,0,70,145]:[-170,-120,-70,0,70,120,170]):standardOffsets;
         if(b.kind==='cinderRegent'){
           const nextVolley=b.volley+1;
@@ -3967,13 +4002,14 @@
           b.attackClock=b.warning;
         }else if(b.kind==='prismWarden'){
           const nextVolley=b.volley+1;
-          const gapIndex=(nextVolley*3+stage*2)%offsets.length;
+          const gapIndex=(nextVolley*2+stage*3)%offsets.length;
           const shotSpeed=stage===3?635:stage===2?560:485;
           const prismDrift=(nextVolley%2===0?1:-1)*(stage===1?14:stage===2?19:24);
           const prismGapDrift=prismDrift*(gapIndex-(offsets.length-1)/2)*.16;
           const travelTime=Math.max(0,(W-115-(player.x-25))/shotSpeed);
-          const startOffset=offsets[gapIndex],endOffset=startOffset+prismGapDrift*travelTime+Math.sin(travelTime*6)*7;
-          const minCenter=Math.max(34-startOffset,34-endOffset),maxCenter=Math.min(GROUND-34-startOffset,GROUND-34-endOffset);
+          const startOffset=offsets[gapIndex],endOffset=startOffset+prismGapDrift*travelTime+Math.sin(travelTime*6)*8;
+          const safeInset=34;
+          const minCenter=Math.max(safeInset-startOffset,safeInset-endOffset),maxCenter=Math.min(GROUND-safeInset-startOffset,GROUND-safeInset-endOffset);
           const laneCenter=Math.max(minCenter,Math.min(maxCenter,center));
           b.warningPlan={volley:nextVolley,stage,center:laneCenter,offsets,gapIndex,shotSpeed,prismDrift,prismGapDrift,safeLaneStartY:laneCenter+startOffset,safeLaneY:laneCenter+endOffset};
           b.warning=stage===3?.84:stage===2?.92:1.0;
