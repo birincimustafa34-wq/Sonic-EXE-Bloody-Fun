@@ -2862,7 +2862,7 @@
     falseOverTimer:0,memoryFlashTimer:0,shadowPursuitClock:0,
     ringBank:0,lastBankRingCount:0,perfectStreak:0,damageCount:0,
     nearMisses:0,enemyKills:0,pickupsCollected:0,bossesDefeated:0,
-    runSamples:[],ghostSamples:[],ghostClock:0,ghostAppearanceTimer:0,ghostAppearanceClock:0,ghostAppearanceCount:0,adaptiveFactor:1,
+    runSamples:[],runSampleWriteIndex:0,ghostSamples:[],ghostClock:0,ghostAppearanceTimer:0,ghostAppearanceClock:0,ghostAppearanceCount:0,adaptiveFactor:1,
     boss85Done:false,boss110Done:false,boss135Done:false,boss165Done:false,
     boss150Done:false,boss175Done:false,boss185Done:false,boss200Done:false,boss215Done:false,boss250Done:false,boss275Done:false,boss300Done:false,boss330Done:false,boss360Done:false,boss500Done:false,
     collapseAnnounced:false,nightmareAnnounced:false,finalEra:false,
@@ -3397,7 +3397,7 @@
     EXPANSION.falseOverTimer=0;EXPANSION.memoryFlashTimer=0;EXPANSION.shadowPursuitClock=28+expansionRandom()*12;
     EXPANSION.ringBank=0;EXPANSION.lastBankRingCount=0;EXPANSION.perfectStreak=0;EXPANSION.damageCount=0;
     EXPANSION.nearMisses=0;EXPANSION.enemyKills=0;EXPANSION.pickupsCollected=0;EXPANSION.bossesDefeated=0;
-    EXPANSION.runSamples=[];EXPANSION.ghostClock=0;EXPANSION.ghostSamples=EXPANSION_STORE.ghost.slice(0,1500);
+    EXPANSION.runSamples=[];EXPANSION.runSampleWriteIndex=0;EXPANSION.ghostClock=0;EXPANSION.ghostSamples=EXPANSION_STORE.ghost.slice(0,1500);
     EXPANSION.ghostAppearanceTimer=0;EXPANSION.ghostAppearanceClock=5+expansionRandom()*5;EXPANSION.ghostAppearanceCount=0;
     EXPANSION.adaptiveFactor=1;EXPANSION.hitCooldown=0;EXPANSION.bossRushNext=15000;
     EXPANSION.boss85Done=false;EXPANSION.boss110Done=false;EXPANSION.boss135Done=false;EXPANSION.boss165Done=false;
@@ -3417,7 +3417,8 @@
       refreshExpansionMenu();return;
     }
     if(EXPANSION_STORE.best<Math.floor(score))EXPANSION_STORE.best=Math.floor(score);
-    const compact=EXPANSION.runSamples.slice(-1500);
+    const writeIndex=EXPANSION.runSamples.length===1500?EXPANSION.runSampleWriteIndex:0;
+    const compact=writeIndex===0?EXPANSION.runSamples.slice():EXPANSION.runSamples.slice(writeIndex).concat(EXPANSION.runSamples.slice(0,writeIndex));
     if(compact.length>20)EXPANSION_STORE.ghost=compact;
     if(score>=10000)expansionAchievement('ten-thousand','TEN THOUSAND');
     if(score>=50000)expansionAchievement('fifty-thousand','FIFTY THOUSAND');
@@ -3462,6 +3463,7 @@
       frameTiming:{averageFrameMs:Number(FRAME_TIMING.averageMs.toFixed(2)),peakFrameMs:Number(FRAME_TIMING.peakMs.toFixed(2)),slowFramesOver20ms:FRAME_TIMING.slowFrames,measuredFrames:FRAME_TIMING.frames},
       particleBudget:{active:particles.length,maximum:MAX_PARTICLES,withinLimit:particles.length<=MAX_PARTICLES},
       riftReprise:{activeSeconds:Number(EXPANSION.repriseTimer.toFixed(2)),cooldownSeconds:Number(EXPANSION.repriseCooldown.toFixed(2)),historySamples:EXPANSION.positionHistory.length},
+      ghostRecorder:{samples:EXPANSION.runSamples.length,capacity:1500,nextWriteIndex:EXPANSION.runSampleWriteIndex,chronologicalOnSave:true},
       riftContracts:{active:EXPANSION.contract?{id:EXPANSION.contract.id,title:EXPANSION.contract.title,progress:EXPANSION.contract.progress,target:EXPANSION.contract.target,secondsLeft:Number(EXPANSION.contract.remaining.toFixed(2))}:null,completedThisRun:EXPANSION.contractsCompleted,nextMilestone:RIFT_CONTRACT_MILESTONES[EXPANSION.contractMilestoneIndex]||null,pausedForBoss:!!(boss||EXPANSION.boss),cooldownSeconds:Number(EXPANSION.contractCooldown.toFixed(2))},
       combatMechanics:{flow:{charge:EXPANSION.flowCharge,activeSeconds:Number(EXPANSION.flowTimer.toFixed(2)),activations:EXPANSION.flowActivations},diveSlam:{active:diveSlam.active,cooldown:Number(diveSlam.cooldown.toFixed(2)),impacts:EXPANSION.diveSlamCount,objectsBroken:EXPANSION.diveSlamBreaks},perfectParry:{windowSeconds:Number(EXPANSION.parryTimer.toFixed(2)),attempts:EXPANSION.parryAttempts,successfulParries:EXPANSION.parryCount,misses:EXPANSION.parryMisses,cooldown:Number(UPGRADE.counterCooldown.toFixed(2))},riftSentinel:{active:EXPANSION.enemies.filter(e=>e.id==='riftSentinel').length,exposed:EXPANSION.enemies.filter(e=>e.id==='riftSentinel'&&(e.guardBrokenTimer||0)>0).length,guardLocks:EXPANSION.enemies.filter(e=>e.id==='riftSentinel'&&(e.guardHitLock||0)>0).length,staggered:EXPANSION.enemies.filter(e=>e.id==='riftSentinel'&&(e.guardStaggerTimer||0)>0).length,attackSerial:EXPANSION.attackSerial}},
       highScorePixelGlitch:{currentPixelCount:highScoreGlitchPixelCount(),tiers:HIGH_SCORE_GLITCH_TIERS.map(tier=>({unlockScore:tier.score,pixels:tier.pixels})),nextTier:HIGH_SCORE_GLITCH_TIERS.find(tier=>score<tier.score)||null,opacity:'100% source-over',distribution:'screen-wide stratified grid',sandbox:UPGRADE.testMode&&UPGRADE.testScenario==='pixel-glitch-showcase'?{tier:glitchTestTier+1,score:HIGH_SCORE_GLITCH_TIERS[glitchTestTier].score,pixels:highScoreGlitchPixelCount(),secondsUntilNextTier:Number(Math.max(0,glitchTestTimer).toFixed(2))}:null},
@@ -3580,7 +3582,9 @@
       BASE_MAX_SPEED>=INITIAL_SPEED&&OVERDRIVE_MAX_SPEED>=BASE_MAX_SPEED&&SPEED_RAMP>=0;
     const customPlayerSettingValid=typeof CONFIG.usePlayerImage==='boolean'&&(!USE_PLAYER_IMAGE||typeof CONFIG.images.player==='string'&&CONFIG.images.player.length>0);
     const dailySeedValid=state!=='running'||EXPANSION.mode!=='DAILY SEED'||(EXPANSION.dailySeed===expansionSeedForToday()&&EXPANSION.rng!==0);
+    const ghostBufferValid=EXPANSION.runSamples.length<=1500&&Number.isInteger(EXPANSION.runSampleWriteIndex)&&EXPANSION.runSampleWriteIndex>=0&&EXPANSION.runSampleWriteIndex<1500&&(EXPANSION.runSamples.length<1500?EXPANSION.runSampleWriteIndex===0:true);
     const checks=[
+      ['Ghost sample ring buffer',ghostBufferValid,EXPANSION.runSamples.length+'/1500 samples · next write '+EXPANSION.runSampleWriteIndex],
       ['Configuration bounds',configSanityValid,'Start '+INITIAL_SPEED+' · Base cap '+BASE_MAX_SPEED+' · Overdrive cap '+OVERDRIVE_MAX_SPEED+' · Ramp '+SPEED_RAMP],
       ['Custom player image option',customPlayerSettingValid,USE_PLAYER_IMAGE?'Custom player enabled · '+(images.player?.naturalWidth?'image loaded':'fallback until image loads'):'Built-in animated runner active'],
       ['Daily Seed initialization',dailySeedValid,EXPANSION.mode==='DAILY SEED'?'Seed '+EXPANSION.dailySeed+' · RNG '+EXPANSION.rng:'Not using Daily Seed mode'],
@@ -4434,8 +4438,12 @@
     if(score>=80000&&EXPANSION.hudCorruptClock<=0){EXPANSION.hudCorruptTimer=1.35;EXPANSION.hudCorruptClock=27+expansionRandom()*21;}
     EXPANSION.ghostClock-=dt;
     if(EXPANSION.ghostClock<=0){
-      EXPANSION.runSamples.push([Math.round(EXPANSION.elapsed*10)/10,Math.round(player.y)]);
-      if(EXPANSION.runSamples.length>1500)EXPANSION.runSamples.shift();
+      const ghostSample=[Math.round(EXPANSION.elapsed*10)/10,Math.round(player.y)];
+      if(EXPANSION.runSamples.length<1500)EXPANSION.runSamples.push(ghostSample);
+      else{
+        EXPANSION.runSamples[EXPANSION.runSampleWriteIndex]=ghostSample;
+        EXPANSION.runSampleWriteIndex=(EXPANSION.runSampleWriteIndex+1)%1500;
+      }
       EXPANSION.ghostClock=.12;
     }
     for(let i=EXPANSION.echoWaves.length-1;i>=0;i--){
@@ -4757,6 +4765,11 @@
        }else pixelRect(sh.x,sh.y,sh.w,sh.h,sh.color);ctx.restore();}
     for(const w of EXPANSION.echoWaves){ctx.save();ctx.globalAlpha=Math.max(0,w.life);ctx.strokeStyle='#d477ff';ctx.lineWidth=4;ctx.shadowColor='#d477ff';ctx.shadowBlur=16;ctx.beginPath();ctx.arc(w.x,w.y,18+(1.1-w.life)*35,0,Math.PI*2);ctx.stroke();ctx.restore();}
   }
+  function countVisibleBossBolts(){
+    let count=0;
+    for(const shot of EXPANSION.shots)if(shot.kind==='tempestArc'||shot.kind==='prismArc')count++;
+    return count;
+  }
   function drawExpansionOverlay(){
     drawUltimateOverlay();
     ctx.save();
@@ -4851,7 +4864,7 @@
           EXPANSION.echoDashTimer>0?'ECHO DASH':EXPANSION.repriseTimer>0?'RIFT REPRISE':
           EXPANSION.glitchShieldTimer>0?'GLITCH SHIELD':EXPANSION.voidStepTimer>0?'VOID STEP':
           EXPANSION.reboundCharges>0?'CHAOS REBOUND':UPGRADE.lastStandTimer>0?'LAST STAND':'NONE — CONTACT IS LETHAL';
-        ctx.fillText('STAGE '+(activeBoss.stage||1)+' // VOLLEY '+activeBoss.volley+' // BOLTS '+EXPANSION.shots.filter(sh=>sh.kind==='tempestArc'||sh.kind==='prismArc').length+' // CONTACTS '+(activeBoss.contacts||0),W/2,94);
+        ctx.fillText('STAGE '+(activeBoss.stage||1)+' // VOLLEY '+activeBoss.volley+' // BOLTS '+countVisibleBossBolts()+' // CONTACTS '+(activeBoss.contacts||0),W/2,94);
         ctx.fillText('BLOCKED '+(activeBoss.protectedContacts||0)+' // DAMAGE '+(activeBoss.damageContacts||0)+' // DEFENCE '+defense+
           (activeBoss.lastContactTimer>0?' // LAST: '+activeBoss.lastContact:''),W/2,108);
       }
