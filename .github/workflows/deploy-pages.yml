@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -37,11 +38,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Wait until the Pages artifact is visible
+      - name: Wait for the newest Pages artifact from this run
+        id: wait-for-artifact
         uses: actions/github-script@v7
         with:
           script: |
-            const artifactName = "pages-" + context.runId + "-" + context.runAttempt;
+            const prefix = "pages-" + context.runId + "-";
             const deadline = Date.now() + 60000;
             while (Date.now() < deadline) {
               const { data } = await github.rest.actions.listWorkflowRunArtifacts({
@@ -50,20 +52,23 @@ jobs:
                 run_id: context.runId,
                 per_page: 100
               });
-              const matches = data.artifacts.filter(item => item.name === artifactName && !item.expired);
-              if (matches.length === 1) {
-                core.info("Pages artifact is visible: " + artifactName);
+              const candidates = data.artifacts
+                .filter(item => item.name.startsWith(prefix) && !item.expired)
+                .map(item => ({item, attempt: Number(item.name.slice(prefix.length))}))
+                .filter(entry => Number.isInteger(entry.attempt) && entry.attempt > 0 && entry.attempt <= context.runAttempt)
+                .sort((a,b) => b.attempt - a.attempt);
+              if (candidates.length > 0) {
+                const chosen = candidates[0].item.name;
+                core.setOutput("artifact_name", chosen);
+                core.info("Deploying Pages artifact: " + chosen);
                 return;
-              }
-              if (matches.length > 1) {
-                throw new Error("Multiple Pages artifacts found for this attempt: " + artifactName);
               }
               await new Promise(resolve => setTimeout(resolve, 2500));
             }
-            throw new Error("Pages artifact did not become visible within 60 seconds: " + artifactName);
+            throw new Error("No Pages artifact from this workflow run became visible within 60 seconds.");
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
         with:
-          artifact_name: pages-${{ github.run_id }}-${{ github.run_attempt }}
+          artifact_name: ${{ steps.wait-for-artifact.outputs.artifact_name }}
