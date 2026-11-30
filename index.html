@@ -3450,7 +3450,7 @@
         projectiles:EXPANSION.shots.length
       },
       legacyBossEncounterActive:legacyBossEncounterActive(),simultaneousBossEncounters:legacyBossEncounterActive()&&!!EXPANSION.boss,
-      prismWarden:{active:boss?.kind==='prismWarden',projectiles:EXPANSION.shots.filter(sh=>sh.kind==='prismArc').length,projectilesValid:prismProjectileDataValid,warningSeconds:Number((boss?.kind==='prismWarden'?boss.warning:0).toFixed(2)),safeLaneY:Number(boss?.kind==='prismWarden'?(boss.warningPlan?.safeLaneY||0):0),contacts:boss?.kind==='prismWarden'?(boss.contacts||0):0,protectedContacts:boss?.kind==='prismWarden'?(boss.protectedContacts||0):0,damageContacts:boss?.kind==='prismWarden'?(boss.damageContacts||0):0,lastContact:boss?.kind==='prismWarden'?boss.lastContact:null},
+      prismWarden:{active:boss?.kind==='prismWarden',projectiles:EXPANSION.shots.filter(sh=>sh.kind==='prismArc').length,projectilesValid:EXPANSION.shots.filter(sh=>sh.kind==='prismArc').every(sh=>[sh.x,sh.y,sh.baseY,sh.age,sh.vy,sh.phase,sh.speed,sh.w,sh.h].every(Number.isFinite)&&sh.age>=0&&sh.speed>0&&sh.w>0&&sh.h>0),warningSeconds:Number((boss?.kind==='prismWarden'?boss.warning:0).toFixed(2)),safeLaneY:Number(boss?.kind==='prismWarden'?(boss.warningPlan?.safeLaneY||0):0),contacts:boss?.kind==='prismWarden'?(boss.contacts||0):0,protectedContacts:boss?.kind==='prismWarden'?(boss.protectedContacts||0):0,damageContacts:boss?.kind==='prismWarden'?(boss.damageContacts||0):0,lastContact:boss?.kind==='prismWarden'?boss.lastContact:null},
       boss:boss?{name:boss.name,kind:boss.kind,timeLeft:Number(boss.timer.toFixed(2)),cores:boss.cores,stage:boss.stage,volley:boss.volley,
         weaknessTime:Number(boss.weaknessTimer.toFixed(2)),warningSeconds:Number((boss.warning||0).toFixed(2)),safeLaneY:boss.warningPlan?Math.round(boss.warningPlan.safeLaneY):null,
         lightningShots:EXPANSION.shots.filter(sh=>sh.kind==='tempestArc').length,contacts:boss.contacts||0,protectedContacts:boss.protectedContacts||0,damageContacts:boss.damageContacts||0,lastContact:boss.lastContact||'NONE'}:null,
@@ -3697,7 +3697,7 @@
       html='<b>ENTITY CODEX</b><div style="margin:7px 0;color:#d5bac4">Recorded encounters: '+found+'</div>'+rows;
     }else if(kind==='ACHIEVEMENTS'){
       const labels=[['ten-thousand','TEN THOUSAND'],['fifty-thousand','FIFTY THOUSAND'],['one-hundred-thousand','ONE HUNDRED THOUSAND'],['collapse-era','THE COLLAPSE ERA'],['hunter','HUNTER'],['boss-breaker','BOSS BREAKER'],['close-call','CLOSE CALL'],['clean-run','PERFECT STREAK'],['collector','COLLECTOR'],['first-bounty','BOUNTY CLAIMED'],['jackpot','JACKPOT'],['absolute','THE ABSOLUTE'],['last-signal','LAST SIGNAL'],['nightmare','NIGHTMARE SURVIVOR'],['unwritten','THE UNWRITTEN']];
-      const extra=[['first-synergy','ABILITY SYNCHRONY'],['daily-champion','DAILY CHAMPION'],['golden-bat','GOLDEN BAT'],['emerald-reassembled','EMERALD REASSEMBLED'],['relic-finder','RELIC FINDER'],['star-catcher','STAR CATCHER'],['survival-medal','SURVIVAL MEDAL'],['secret-ending','SECRET ENDING'],['combo-finisher','COMBO FINISHER'],['perfect-flight','PERFECT FLIGHT'],['sentinel-break','SENTINEL BROKEN'],['cinder-regent','CINDER REGENT'],['contract-runner','RIFT CONTRACTOR'],['mirror-warden','MIRROR WARDEN']],all=labels.concat(extra);
+      const extra=[['first-synergy','ABILITY SYNCHRONY'],['daily-champion','DAILY CHAMPION'],['golden-bat','GOLDEN BAT'],['emerald-reassembled','EMERALD REASSEMBLED'],['relic-finder','RELIC FINDER'],['star-catcher','STAR CATCHER'],['survival-medal','SURVIVAL MEDAL'],['secret-ending','SECRET ENDING'],['combo-finisher','COMBO FINISHER'],['perfect-flight','PERFECT FLIGHT'],['sentinel-break','SENTINEL BROKEN'],['cinder-regent','CINDER REGENT'],['contract-runner','RIFT CONTRACTOR'],['mirror-warden','MIRROR WARDEN'],['prism-warden','PRISM WARDEN']],all=labels.concat(extra);
       html='<b>ACHIEVEMENTS '+EXPANSION_STORE.achievements.length+'/'+all.length+'</b>'+all.map(a=>'<div style="padding:5px;color:'+(EXPANSION_STORE.achievements.includes(a[0])?'#ffe17a':'#75666c')+'">'+(EXPANSION_STORE.achievements.includes(a[0])?'✦ ':'◇ ')+a[1]+'</div>').join('');
     }else if(kind==='ARCHIVE'){
       const stats=EXPANSION_STORE.stats||{},endings=EXPANSION_STORE.endings||[],bosses=UPGRADE_BOSSES.map(b=>'<div style="padding:4px">◇ '+b[0]+' — '+(b[1]/1000)+'K</div>').join(''),daily=UPGRADE_DAILY.find(d=>d.id===UPGRADE.dailyType);
@@ -4793,16 +4793,16 @@
       const activeBoss=EXPANSION.boss;
       ctx.textAlign='center';ctx.fillStyle='#ffe17a';ctx.font='bold 12px Consolas,monospace';
       ctx.fillText('CORES '+activeBoss.cores+'/3  '+(activeBoss.weaknessTimer>0?'WEAKNESS WINDOW — PRESS C':'WEAKNESS IN '+Math.max(0,activeBoss.weaknessClock).toFixed(1)+'s'),W/2,58);
-      if(UPGRADE.testScenario==='tempest-boss-showcase'){
+      if(UPGRADE.testScenario==='tempest-boss-showcase'||UPGRADE.testScenario==='prism-boss-showcase'){
         ctx.font='bold 10px Consolas,monospace';ctx.fillStyle='#bdeeff';ctx.textAlign='center';
-        ctx.fillText('TEMPEST ARCHON // DAMAGE ENABLED — LIGHTNING CONTACT IS LETHAL',W/2,78);
+        ctx.fillText(activeBoss.kind==='prismWarden'?'PRISM WARDEN // DAMAGE ENABLED — CRYSTAL CONTACT IS LETHAL':'TEMPEST ARCHON // DAMAGE ENABLED — LIGHTNING CONTACT IS LETHAL',W/2,78);
         ctx.font='bold 9px Consolas,monospace';ctx.fillStyle='#d7f4ff';
         const defense=landingGrace>0?'LANDING GRACE':shieldTimer>0?'SHIELD':player.flight>0?'FLIGHT':
           dashTimer>0?'SHADOW DASH':EXPANSION.phaseTimer>0?'PHASE':
           EXPANSION.echoDashTimer>0?'ECHO DASH':EXPANSION.repriseTimer>0?'RIFT REPRISE':
           EXPANSION.glitchShieldTimer>0?'GLITCH SHIELD':EXPANSION.voidStepTimer>0?'VOID STEP':
           EXPANSION.reboundCharges>0?'CHAOS REBOUND':UPGRADE.lastStandTimer>0?'LAST STAND':'NONE — CONTACT IS LETHAL';
-        ctx.fillText('STAGE '+(activeBoss.stage||1)+' // VOLLEY '+activeBoss.volley+' // BOLTS '+EXPANSION.shots.filter(sh=>sh.kind==='tempestArc').length+' // CONTACTS '+(activeBoss.contacts||0),W/2,94);
+        ctx.fillText('STAGE '+(activeBoss.stage||1)+' // VOLLEY '+activeBoss.volley+' // BOLTS '+EXPANSION.shots.filter(sh=>sh.kind==='tempestArc'||sh.kind==='prismArc').length+' // CONTACTS '+(activeBoss.contacts||0),W/2,94);
         ctx.fillText('BLOCKED '+(activeBoss.protectedContacts||0)+' // DAMAGE '+(activeBoss.damageContacts||0)+' // DEFENCE '+defense+
           (activeBoss.lastContactTimer>0?' // LAST: '+activeBoss.lastContact:''),W/2,108);
       }
