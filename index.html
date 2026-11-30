@@ -2859,7 +2859,7 @@
     nearMisses:0,enemyKills:0,pickupsCollected:0,bossesDefeated:0,
     runSamples:[],ghostSamples:[],ghostClock:0,ghostAppearanceTimer:0,ghostAppearanceClock:0,ghostAppearanceCount:0,adaptiveFactor:1,
     boss85Done:false,boss110Done:false,boss135Done:false,boss165Done:false,
-    boss150Done:false,boss175Done:false,boss185Done:false,boss200Done:false,boss215Done:false,boss250Done:false,boss275Done:false,boss300Done:false,boss330Done:false,boss360Done:false,
+    boss150Done:false,boss175Done:false,boss185Done:false,boss200Done:false,boss215Done:false,boss250Done:false,boss275Done:false,boss300Done:false,boss330Done:false,boss360Done:false,boss500Done:false,
     collapseAnnounced:false,nightmareAnnounced:false,finalEra:false,
     menuPanel:null,menuButtons:null,achievementToast:'',achievementToastTimer:0,
     contract:null,contractMilestoneIndex:0,contractCooldown:0,lastContractId:'',
@@ -2896,10 +2896,10 @@
   const UPGRADE_BOSSES=[
     ['THE HOLLOW KING',85000],['THE MACHINE',110000],['THE WATCHER',135000],['THE ABSOLUTE',150000],
     ['THE FRACTURED',165000],['NULL SOVEREIGN REMATCH',175000],['THE STATIC CHOIR',185000],['THE LAST SIGNAL',200000],
-    ['THE RED JUDGE',215000],['THE UNWRITTEN',250000],['THE PALE ARCHITECT',275000],['THE TEMPEST ARCHON',300000],['THE CINDER REGENT',330000],['THE MIRROR WARDEN',360000]
+    ['THE RED JUDGE',215000],['THE UNWRITTEN',250000],['THE PALE ARCHITECT',275000],['THE TEMPEST ARCHON',300000],['THE CINDER REGENT',330000],['THE MIRROR WARDEN',360000],['THE PRISM WARDEN',500000]
   ];
 
-  const TEST_BOSS_FLAGS=['boss85Done','boss110Done','boss135Done','boss150Done','boss165Done','boss175Done','boss185Done','boss200Done','boss215Done','boss250Done','boss275Done','boss300Done','boss330Done','boss360Done'];
+  const TEST_BOSS_FLAGS=['boss85Done','boss110Done','boss135Done','boss150Done','boss165Done','boss175Done','boss185Done','boss200Done','boss215Done','boss250Done','boss275Done','boss300Done','boss330Done','boss360Done','boss500Done'];
   function setupTestingScenario(id){
     if(!UPGRADE.testMode)return;
     for(const key of TEST_BOSS_FLAGS)EXPANSION[key]=true;
@@ -3349,7 +3349,7 @@
     EXPANSION.adaptiveFactor=1;EXPANSION.hitCooldown=0;EXPANSION.bossRushNext=15000;
     EXPANSION.boss85Done=false;EXPANSION.boss110Done=false;EXPANSION.boss135Done=false;EXPANSION.boss165Done=false;
     EXPANSION.boss150Done=false;EXPANSION.boss175Done=false;EXPANSION.boss185Done=false;
-    EXPANSION.boss200Done=false;EXPANSION.boss215Done=false;EXPANSION.boss250Done=false;EXPANSION.boss275Done=false;EXPANSION.boss300Done=false;EXPANSION.boss330Done=false;EXPANSION.boss360Done=false;EXPANSION.collapseAnnounced=false;
+    EXPANSION.boss200Done=false;EXPANSION.boss215Done=false;EXPANSION.boss250Done=false;EXPANSION.boss275Done=false;EXPANSION.boss300Done=false;EXPANSION.boss330Done=false;EXPANSION.boss360Done=false;EXPANSION.boss500Done=false;EXPANSION.collapseAnnounced=false;
     resetUltimateSystems();
     EXPANSION.nightmareAnnounced=false;EXPANSION.finalEra=false;EXPANSION.achievementToastTimer=0;
     EXPANSION.contract=null;EXPANSION.contractMilestoneIndex=0;EXPANSION.contractCooldown=0;
@@ -3869,7 +3869,7 @@
     bossIntroMessage=name.toUpperCase()+' HAS ENTERED THE COLLAPSE';
     bossIntroTimer=3.0;shake=.28;flash=.24;
     burst(W-165,120,'#d477ff',30);
-    const bossCue=kind==='staticChoir'?'bossChoir':kind==='redJudge'?'bossJudge':kind==='paleArchitect'||kind==='cinderRegent'?'bossArchitect':kind==='mirrorWarden'?'bossMirror':kind==='tempest'?'shield':null;
+    const bossCue=kind==='staticChoir'?'bossChoir':kind==='redJudge'?'bossJudge':kind==='paleArchitect'||kind==='cinderRegent'?'bossArchitect':kind==='mirrorWarden'?'bossMirror':kind==='prismWarden'?'bossPrism':kind==='tempest'?'shield':null;
     sfx(bossCue||'smash');
   }
   function updateExpansionBoss(dt,playerBox){
@@ -3883,12 +3883,12 @@
     const stage=b.timer<b.duration*.34?3:b.timer<b.duration*.68?2:1;
     b.stage=stage;
     let volleyPlan=null;
-    if((b.kind==='cinderRegent'||b.kind==='mirrorWarden')&&b.warningPlan){
+    if((b.kind==='cinderRegent'||b.kind==='mirrorWarden'||b.kind==='prismWarden')&&b.warningPlan){
       const plan=b.warningPlan;
       const travelTime=Math.max(0,(W-115-(player.x-25))/plan.shotSpeed);
       const startOffset=plan.offsets[plan.gapIndex];
-      const laneDrift=b.kind==='mirrorWarden'?plan.mirrorGapDrift:plan.cinderDrift;
-      const endOffset=startOffset+laneDrift*travelTime+Math.sin(travelTime*6)*(b.kind==='mirrorWarden'?6:5);
+      const laneDrift=b.kind==='mirrorWarden'?plan.mirrorGapDrift:b.kind==='prismWarden'?plan.prismGapDrift:plan.cinderDrift;
+      const endOffset=startOffset+laneDrift*travelTime+Math.sin(travelTime*6)*(b.kind==='prismWarden'?7:b.kind==='mirrorWarden'?6:5);
       const minCenter=Math.max(30-startOffset,30-endOffset);
       const maxCenter=Math.min(GROUND-30-startOffset,GROUND-30-endOffset);
       plan.center=Math.max(minCenter,Math.min(maxCenter,plan.center));
@@ -3904,7 +3904,8 @@
         const tempestOffsets=stage===1?[-105,-35,35,105]:stage===2?[-154,-77,0,77,154]:[-180,-120,-60,0,60,120,180];
         const cinderOffsets=stage===1?[-108,-36,36,108]:stage===2?[-162,-108,-54,0,54,108,162]:[-198,-144,-90,-36,18,72,126,180];
         const mirrorOffsets=stage===1?[-108,-54,0,54,108]:stage===2?[-162,-108,-54,0,54,108,162]:[-198,-148.5,-99,-49.5,0,49.5,99,148.5,198];
-        const offsets=b.kind==='tempest'?tempestOffsets:b.kind==='cinderRegent'?cinderOffsets:b.kind==='mirrorWarden'?mirrorOffsets:b.kind==='redJudge'?(stage===1?[-105,0,105]:stage===2?[-145,-70,0,70,145]:[-170,-120,-70,0,70,120,170]):standardOffsets;
+        const prismOffsets=stage===1?[-120,-60,0,60,120]:stage===2?[-180,-120,-60,0,60,120,180]:[-240,-180,-120,-60,0,60,120,180,240];
+        const offsets=b.kind==='tempest'?tempestOffsets:b.kind==='cinderRegent'?cinderOffsets:b.kind==='mirrorWarden'?mirrorOffsets:b.kind==='prismWarden'?prismOffsets:b.kind==='redJudge'?(stage===1?[-105,0,105]:stage===2?[-145,-70,0,70,145]:[-170,-120,-70,0,70,120,170]):standardOffsets;
         if(b.kind==='cinderRegent'){
           const nextVolley=b.volley+1;
           const safeGapIndices=stage===1?[1,2]:stage===2?[2,3,4]:[3,4];
@@ -3932,6 +3933,19 @@
           b.warningPlan={volley:nextVolley,stage,center:laneCenter,offsets,gapIndex,shotSpeed,mirrorDrift,mirrorGapDrift:gapDrift,safeLaneStartY:laneCenter+startOffset,safeLaneY:laneCenter+endOffset};
           b.warning=stage===3?.82:stage===2?.88:.94;
           b.attackClock=b.warning;
+        }else if(b.kind==='prismWarden'){
+          const nextVolley=b.volley+1;
+          const gapIndex=(nextVolley*3+stage*2)%offsets.length;
+          const shotSpeed=stage===3?635:stage===2?560:485;
+          const prismDrift=(nextVolley%2===0?1:-1)*(stage===1?14:stage===2?19:24);
+          const prismGapDrift=prismDrift*(gapIndex-(offsets.length-1)/2)*.16;
+          const travelTime=Math.max(0,(W-115-(player.x-25))/shotSpeed);
+          const startOffset=offsets[gapIndex],endOffset=startOffset+prismGapDrift*travelTime+Math.sin(travelTime*6)*7;
+          const minCenter=Math.max(34-startOffset,34-endOffset),maxCenter=Math.min(GROUND-34-startOffset,GROUND-34-endOffset);
+          const laneCenter=Math.max(minCenter,Math.min(maxCenter,center));
+          b.warningPlan={volley:nextVolley,stage,center:laneCenter,offsets,gapIndex,shotSpeed,prismDrift,prismGapDrift,safeLaneStartY:laneCenter+startOffset,safeLaneY:laneCenter+endOffset};
+          b.warning=stage===3?.84:stage===2?.92:1.0;
+          b.attackClock=b.warning;
         }else{
           b.volley++;
           const gapIndex=b.kind==='tempest'?(b.volley*2+1)%offsets.length:(b.kind==='staticChoir'?(b.volley*2+1):b.volley)%offsets.length;
@@ -3945,8 +3959,8 @@
       offsets.forEach((off,i)=>{
         if(i===gapIndex)return;
         const y=Math.max(28,Math.min(GROUND-22,center+off));
-        const shotColor=b.kind==='tempest'?'#79ddff':b.kind==='cinderRegent'?'#ffb16f':b.kind==='mirrorWarden'?'#a8dfff':b.kind==='final'?'#f2edff':b.kind==='last'?'#59e9ff':b.kind==='staticChoir'?'#9ceeff':b.kind==='redJudge'?'#ff3c55':b.kind==='paleArchitect'?'#e7e3f2':'#ff6d9b';
-        const shotSpeed=b.kind==='cinderRegent'||b.kind==='mirrorWarden'?volleyPlan.shotSpeed:b.kind==='tempest'?(volleyStage===3?600:volleyStage===2?520:455):b.kind==='redJudge'?(volleyStage===3?590:volleyStage===2?510:430):b.kind==='paleArchitect'?(volleyStage===3?560:volleyStage===2?475:405):(volleyStage===3?520:volleyStage===2?440:365);
+        const shotColor=b.kind==='tempest'?'#79ddff':b.kind==='cinderRegent'?'#ffb16f':b.kind==='mirrorWarden'?'#a8dfff':b.kind==='prismWarden'?'#c9a8ff':b.kind==='final'?'#f2edff':b.kind==='last'?'#59e9ff':b.kind==='staticChoir'?'#9ceeff':b.kind==='redJudge'?'#ff3c55':b.kind==='paleArchitect'?'#e7e3f2':'#ff6d9b';
+        const shotSpeed=b.kind==='cinderRegent'||b.kind==='mirrorWarden'||b.kind==='prismWarden'?volleyPlan.shotSpeed:b.kind==='tempest'?(volleyStage===3?600:volleyStage===2?520:455):b.kind==='redJudge'?(volleyStage===3?590:volleyStage===2?510:430):b.kind==='paleArchitect'?(volleyStage===3?560:volleyStage===2?475:405):(volleyStage===3?520:volleyStage===2?440:365);
         const tempestTravelTime=Math.max(.25,(W-115-(player.x+player.w*.5))/shotSpeed);
         // Tempest arcs retain their formation, but gently bend toward the player's predicted lane.
         // The former outward drift could make every bolt fan away from a grounded player.
@@ -3954,10 +3968,11 @@
         const tempestDrift=b.kind==='tempest'?Math.max(-18,Math.min(18,tempestLaneError/tempestTravelTime*.38)):0;
         const cinderDrift=b.kind==='cinderRegent'?volleyPlan.cinderDrift:0;
         const mirrorDrift=b.kind==='mirrorWarden'?volleyPlan.mirrorDrift*(i-(offsets.length-1)/2)*.22:0;
-        const shotKind=b.kind==='tempest'?'tempestArc':b.kind==='cinderRegent'?'cinderArc':b.kind==='mirrorWarden'?'mirrorShard':'standard';
-        EXPANSION.shots.push({x:W-115,y:y,baseY:y,age:0,w:b.kind==='tempest'?27:b.kind==='cinderRegent'||b.kind==='mirrorWarden'?26:23,h:b.kind==='tempest'?23:b.kind==='cinderRegent'||b.kind==='mirrorWarden'?22:20,speed:shotSpeed,vy:b.kind==='tempest'?tempestDrift:b.kind==='cinderRegent'?cinderDrift:b.kind==='mirrorWarden'?mirrorDrift:b.kind==='paleArchitect'?(off>=0?48:-48):0,phase:0,color:shotColor,kind:shotKind});
+        const prismDrift=b.kind==='prismWarden'?volleyPlan.prismDrift*(i-(offsets.length-1)/2)*.16:0;
+        const shotKind=b.kind==='tempest'?'tempestArc':b.kind==='cinderRegent'?'cinderArc':b.kind==='mirrorWarden'?'mirrorShard':b.kind==='prismWarden'?'prismArc':'standard';
+        EXPANSION.shots.push({x:W-115,y:y,baseY:y,age:0,w:b.kind==='tempest'?27:b.kind==='cinderRegent'||b.kind==='mirrorWarden'||b.kind==='prismWarden'?26:23,h:b.kind==='tempest'?23:b.kind==='cinderRegent'||b.kind==='mirrorWarden'||b.kind==='prismWarden'?22:20,speed:shotSpeed,vy:b.kind==='tempest'?tempestDrift:b.kind==='cinderRegent'?cinderDrift:b.kind==='mirrorWarden'?mirrorDrift:b.kind==='prismWarden'?prismDrift:b.kind==='paleArchitect'?(off>=0?48:-48):0,phase:0,color:shotColor,kind:shotKind});
       });
-      b.attackClock=b.kind==='tempest'?(volleyStage===3?.82:volleyStage===2?1.12:1.58):b.kind==='cinderRegent'?(volleyStage===3?.96:volleyStage===2?1.28:1.72):b.kind==='mirrorWarden'?(volleyStage===3?1.02:volleyStage===2?1.38:1.78):b.kind==='staticChoir'?(volleyStage===3?1.02:volleyStage===2?1.28:1.62):b.kind==='redJudge'?(volleyStage===3?.98:volleyStage===2?1.26:1.62):(volleyStage===3?1.18:volleyStage===2?1.55:2.0);
+      b.attackClock=b.kind==='tempest'?(volleyStage===3?.82:volleyStage===2?1.12:1.58):b.kind==='cinderRegent'?(volleyStage===3?.96:volleyStage===2?1.28:1.72):b.kind==='mirrorWarden'?(volleyStage===3?1.02:volleyStage===2?1.38:1.78):b.kind==='prismWarden'?(volleyStage===3?1.12:volleyStage===2?1.42:1.76):b.kind==='staticChoir'?(volleyStage===3?1.02:volleyStage===2?1.28:1.62):b.kind==='redJudge'?(volleyStage===3?.98:volleyStage===2?1.26:1.62):(volleyStage===3?1.18:volleyStage===2?1.55:2.0);
       burst(W-115,b.timer%2?70:130,b.kind==='staticChoir'?'#9ceeff':b.kind==='redJudge'?'#ff3c55':b.kind==='paleArchitect'?'#e7e3f2':b.kind==='final'?'#f2edff':'#bd6bff',9);
     }
     if(b.kind==='last'||b.kind==='final'){
@@ -3970,18 +3985,18 @@
       if(!Number.isFinite(sh.baseY)){sh.baseY=sh.y;sh.age=0;}
       sh.age=(sh.age||0)+dt*slowFactor;
       sh.x-=sh.speed*dt*slowFactor;sh.phase+=dt*6*slowFactor;
-      sh.y=sh.baseY+(sh.vy||0)*sh.age+Math.sin(sh.phase)*(sh.kind==='cinderArc'?5:sh.kind==='mirrorShard'?6:12);
-      const isTempestArc=sh.kind==='tempestArc',isMirrorShard=sh.kind==='mirrorShard';
+      sh.y=sh.baseY+(sh.vy||0)*sh.age+Math.sin(sh.phase)*(sh.kind==='cinderArc'?5:sh.kind==='mirrorShard'?6:sh.kind==='prismArc'?8:12);
+      const isTempestArc=sh.kind==='tempestArc',isMirrorShard=sh.kind==='mirrorShard',isPrismArc=sh.kind==='prismArc';
       // Tempest's bright, thin lightning needs a forgiving contact envelope.
       // The swept check also catches a bolt that crosses the player between frames.
-      const box=isTempestArc?{x:sh.x-6,y:sh.y-6,w:sh.w+12,h:sh.h+12}:{x:sh.x,y:sh.y,w:sh.w,h:sh.h};
-      const projectileContact=rectHit(playerBox,box,isTempestArc||isMirrorShard?0:3)||
-        ((isTempestArc||isMirrorShard)&&sweptProjectileHit(playerBox,box,previousX-(isTempestArc?6:0),previousY-(isTempestArc?6:0),isTempestArc?6:0));
+      const box=isTempestArc?{x:sh.x-6,y:sh.y-6,w:sh.w+12,h:sh.h+12}:isPrismArc?{x:sh.x-3,y:sh.y-3,w:sh.w+6,h:sh.h+6}:{x:sh.x,y:sh.y,w:sh.w,h:sh.h};
+      const projectileContact=rectHit(playerBox,box,isTempestArc||isMirrorShard||isPrismArc?0:3)||
+        ((isTempestArc||isMirrorShard||isPrismArc)&&sweptProjectileHit(playerBox,box,previousX-(isTempestArc?6:isPrismArc?3:0),previousY-(isTempestArc?6:isPrismArc?3:0),isTempestArc?6:isPrismArc?3:0));
       if(EXPANSION.parryTimer>0&&Math.hypot(sh.x+sh.w/2-(player.x+player.w/2),sh.y+sh.h/2-(player.y+player.h/2))<118){
         EXPANSION.shots.splice(i,1);perfectParrySuccess(sh.x+sh.w/2,sh.y+sh.h/2,sh.color||'#ffe17a');continue;
       }
       if(projectileContact){
-        if(isTempestArc){b.contacts=(b.contacts||0)+1;b.lastContact='CONTACT';b.lastContactTimer=1.4;}
+        if(isTempestArc||isPrismArc){b.contacts=(b.contacts||0)+1;b.lastContact='CONTACT';b.lastContactTimer=1.4;}
         const protectedReason=EXPANSION.phaseTimer>0?'PHASE':
           EXPANSION.echoDashTimer>0?'ECHO DASH':EXPANSION.repriseTimer>0?'RIFT REPRISE':
           EXPANSION.glitchShieldTimer>0?'GLITCH SHIELD':EXPANSION.voidStepTimer>0?'VOID STEP':
@@ -3989,20 +4004,20 @@
           dashTimer>0?'SHADOW DASH':null;
         if(protectedReason){
           if(EXPANSION.reboundCharges>0)EXPANSION.reboundCharges=0;
-          if(isTempestArc){b.protectedContacts=(b.protectedContacts||0)+1;b.lastContact=protectedReason;b.lastContactTimer=1.4;}
+          if(isTempestArc||isPrismArc){b.protectedContacts=(b.protectedContacts||0)+1;b.lastContact=protectedReason;b.lastContactTimer=1.4;}
           awardScore(60);burst(sh.x,sh.y,sh.color,12);EXPANSION.shots.splice(i,1);continue;
         }
         if(shieldTimer>0){
           shieldTimer=0;
-          if(isTempestArc){b.protectedContacts=(b.protectedContacts||0)+1;b.lastContact='SHIELD';b.lastContactTimer=1.4;}
+          if(isTempestArc||isPrismArc){b.protectedContacts=(b.protectedContacts||0)+1;b.lastContact='SHIELD';b.lastContactTimer=1.4;}
           burst(sh.x,sh.y,'#ff526c',15);EXPANSION.shots.splice(i,1);continue;
         }
         if(landingGrace>0){
-          if(isTempestArc){b.protectedContacts=(b.protectedContacts||0)+1;b.lastContact='LANDING GRACE';b.lastContactTimer=1.4;}
+          if(isTempestArc||isPrismArc){b.protectedContacts=(b.protectedContacts||0)+1;b.lastContact='LANDING GRACE';b.lastContactTimer=1.4;}
           burst(sh.x,sh.y,'#d477ff',10);EXPANSION.shots.splice(i,1);continue;
         }
         expansionHit(sh.x,sh.y,sh.color);
-        if(isTempestArc){
+        if(isTempestArc||isPrismArc){
           if(state==='over'){
             b.damageContacts=(b.damageContacts||0)+1;
             b.lastContact='LETHAL HIT';
@@ -4016,7 +4031,7 @@
       }
       if(sh.x<-40)EXPANSION.shots.splice(i,1);
     }
-    b.x=W-190;b.y=b.kind==='tempest'?200+Math.sin(b.phase)*12:65+Math.sin(b.phase)*42;
+    b.x=W-190;b.y=b.kind==='tempest'?200+Math.sin(b.phase)*12:b.kind==='prismWarden'?88+Math.sin(b.phase*.85)*28:65+Math.sin(b.phase)*42;
     if(b.timer<=0){
       EXPANSION.boss=null;EXPANSION.shots=[];EXPANSION.bossesDefeated++;
       awardScore(b.reward);bossClearMessage=b.name.toUpperCase()+' DEFEATED  +'+b.reward;bossClearTimer=4;
@@ -4026,6 +4041,7 @@
       if(b.kind==='final'){UPGRADE.finalBossDefeated=true;expansionAchievement('unwritten','THE UNWRITTEN');}
       if(b.kind==='cinderRegent')expansionAchievement('cinder-regent','CINDER REGENT');
       if(b.kind==='mirrorWarden')expansionAchievement('mirror-warden','MIRROR WARDEN');
+       if(b.kind==='prismWarden')expansionAchievement('prism-warden','PRISM WARDEN');
       expansionAchievement('boss-breaker','BOSS BREAKER');
     }
   }
@@ -4133,7 +4149,8 @@
       {at:275000,key:'boss275Done',name:'THE PALE ARCHITECT',duration:48,reward:15000,kind:'paleArchitect'},
       {at:300000,key:'boss300Done',name:'THE TEMPEST ARCHON',duration:52,reward:18000,kind:'tempest'},
       {at:330000,key:'boss330Done',name:'THE CINDER REGENT',duration:56,reward:22000,kind:'cinderRegent'},
-      {at:360000,key:'boss360Done',name:'THE MIRROR WARDEN',duration:60,reward:26000,kind:'mirrorWarden'}
+      {at:360000,key:'boss360Done',name:'THE MIRROR WARDEN',duration:60,reward:26000,kind:'mirrorWarden'},
+      {at:500000,key:'boss500Done',name:'THE PRISM WARDEN',duration:66,reward:42000,kind:'prismWarden'}
     ];
     for(const b of nextBosses){
       if(score>=b.at&&!EXPANSION[b.key]&&!EXPANSION.boss&&!boss){
