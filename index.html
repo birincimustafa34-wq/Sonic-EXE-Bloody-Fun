@@ -2959,7 +2959,20 @@
       startRiftContract('ring-sweep');
     }else if(id==='lancer-showcase'){
       score=195000;activeBiomeTier=biomeTierForScore(score);bossIntroduced=true;secondBossIntroduced=true;thirdBossIntroduced=true;fourthBossIntroduced=true;boss=null;bossProjectiles=[];EXPANSION.boss=null;EXPANSION.shots=[];EXPANSION.enemies=[];EXPANSION.hazards=[];EXPANSION.pickups=[];EXPANSION.echoWaves=[];obstacles=[];rings=[];emeralds=[];shields=[];scoreSigils=[];particles=[];trail=[];spawnClock=999;ringClock=999;emeraldClock=999;shieldClock=999;EXPANSION.spawnClock=999;EXPANSION.hazardClock=999;EXPANSION.pickupClock=999;EXPANSION.ghostAppearanceClock=999;EXPANSION.shadowPursuitClock=999;UPGRADE.lastStandTimer=999;shieldTimer=999;player.x=132;player.y=GROUND-player.h;player.vy=0;player.jumps=0;player.flight=0;player.sliding=false;const d=EXPANSION_ENEMIES.find(x=>x.id==='riftLancer');if(d){EXPANSION.enemies.push({id:d.id,name:d.name,color:d.color,w:d.w,h:d.h,points:d.points,kind:d.kind,x:W+190,y:GROUND-205,baseY:GROUND-205,phase:0,attackClock:.85,attackWarning:0,attackLunge:0,attackTargetY:GROUND-205,lungeNearMissAwarded:false,bounty:false,passed:false});expansionRememberEntity(d.name);}
-    }else if(id==='cinder-boss-showcase'){
+    }else if(id==='prism-weaver-showcase'){
+       score=465000;activeBiomeTier=biomeTierForScore(score);
+       bossIntroduced=true;secondBossIntroduced=true;thirdBossIntroduced=true;fourthBossIntroduced=true;
+       boss=null;bossProjectiles=[];EXPANSION.boss=null;EXPANSION.shots=[];EXPANSION.enemies=[];EXPANSION.hazards=[];EXPANSION.pickups=[];EXPANSION.echoWaves=[];
+       obstacles=[];rings=[];emeralds=[];shields=[];scoreSigils=[];particles=[];trail=[];worldDetails=[];embers=[];
+       spawnClock=999;ringClock=999;emeraldClock=999;shieldClock=999;EXPANSION.spawnClock=999;EXPANSION.hazardClock=999;EXPANSION.pickupClock=999;EXPANSION.ghostAppearanceClock=999;EXPANSION.shadowPursuitClock=999;
+       UPGRADE.lastStandTimer=999;player.invuln=999;player.x=132;player.y=GROUND-player.h;player.vy=0;player.jumps=0;player.flight=0;player.sliding=false;
+       rainSchedule.forEach(event=>event.done=true);bloodRainSchedule.forEach(event=>event.done=true);stormSchedule.forEach(event=>event.done=true);
+       cinderfallSchedule.forEach(event=>event.done=true);voidAuroraSchedule.forEach(event=>event.done=true);fractureBloomSchedule.forEach(event=>event.done=true);starfallSchedule.forEach(event=>event.done=true);
+       UPGRADE.eventClock=999;UPGRADE.starClock=999;UPGRADE.bloodMoonClock=999;UPGRADE.choiceClock=999;UPGRADE.choiceActive=false;
+       EXPANSION.gravityShiftClock=999;EXPANSION.collapseAnnounced=true;EXPANSION.nightmareAnnounced=true;ringBonusClock=999;scoreSigilClock=999;
+       const d=EXPANSION_ENEMIES.find(item=>item.id==='prismWeaver');
+       if(d){EXPANSION.enemies.push({id:d.id,name:d.name,color:d.color,w:d.w,h:d.h,points:d.points,kind:d.kind,x:W+185,y:GROUND-210,baseY:GROUND-210,phase:0,attack:1,attackClock:.65,attackWarning:0,attackLunge:0,attackTargetY:GROUND-210,weaveOriginY:GROUND-210,weaveNearMissAwarded:false,bounty:false,passed:false,hit:false});expansionRememberEntity(d.name);}
+     }else if(id==='cinder-boss-showcase'){
       score=330000;activeBiomeTier=biomeTierForScore(score);bossIntroduced=true;secondBossIntroduced=true;thirdBossIntroduced=true;fourthBossIntroduced=true;boss=null;bossProjectiles=[];EXPANSION.boss=null;EXPANSION.shots=[];EXPANSION.enemies=[];EXPANSION.hazards=[];EXPANSION.pickups=[];EXPANSION.echoWaves=[];obstacles=[];rings=[];emeralds=[];shields=[];scoreSigils=[];particles=[];trail=[];spawnClock=999;ringClock=999;emeraldClock=999;shieldClock=999;EXPANSION.spawnClock=999;EXPANSION.hazardClock=999;EXPANSION.pickupClock=999;EXPANSION.ghostAppearanceClock=999;EXPANSION.shadowPursuitClock=999;UPGRADE.lastStandTimer=999;player.x=132;player.y=GROUND-player.h;player.vy=0;player.jumps=0;player.flight=0;player.sliding=false;startExpansionBoss('THE CINDER REGENT',56,22000,'cinderRegent');
     }else if(id==='mirror-boss-showcase'){
       score=360000;activeBiomeTier=biomeTierForScore(score);
@@ -3566,6 +3579,9 @@
       ['Mirror Warden sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='mirror-boss-showcase'||(boss?.kind==='mirrorWarden'&&UPGRADE.lastStandTimer===0&&player.invuln===0&&shieldTimer===0&&EXPANSION.spawnClock>=999&&EXPANSION.hazardClock>=999&&UPGRADE.eventClock>=999&&fractureBloomSchedule[0]?.done===true),'60s boss practice · spawning/events suppressed · damage enabled'],
       ['Cinder projectile stability',cinderProjectileDataValid,EXPANSION.shots.filter(sh=>sh.kind==='cinderArc').length+' active arcs · finite anchored trajectories'],
       ['Cinder safe-lane warning',cinderWarningValid,boss?.kind==='cinderRegent'&&boss.warning>0?'Telegraph '+boss.warning.toFixed(2)+'s · target Y '+Math.round(boss.warningPlan?.safeLaneY||0):'Predictive lane system ready'],
+      ['Prism Weaver catalog',EXPANSION_ENEMIES.some(d=>d.id==='prismWeaver'&&d.kind==='weaver'&&d.unlock===465000),'465K elite · 1.05s PRISM LOCK · 0.72s weave lunge'],
+      ['Prism Weaver timing',EXPANSION.enemies.filter(e=>e.id==='prismWeaver').every(e=>[e.attackWarning,e.attackLunge,e.attackTargetY,e.weaveOriginY].every(Number.isFinite)&&e.attackWarning>=0&&e.attackWarning<=1.05&&e.attackLunge>=0&&e.attackLunge<=.72),'Bounded warning/lunge state · one PRISM WEAVE reward per attack'],
+      ['Prism Weaver sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='prism-weaver-showcase'||(EXPANSION.enemies.some(e=>e.id==='prismWeaver')&&UPGRADE.lastStandTimer>0&&EXPANSION.spawnClock>=999),'Single isolated enemy · records disabled'],
       ['Rift Lancer lunge timing',lancerDataValid,'0.82s readable lock · 0.44s committed lunge · one evade reward per attack'],
       ['Rift Lancer catalog',EXPANSION_ENEMIES.some(d=>d.id==='riftLancer'&&d.kind==='lancer'&&d.unlock===195000),'195K elite · lane lock warning · committed lunge'],
       ['Cinder Regent milestone',UPGRADE_BOSSES.some(b=>b[0]==='THE CINDER REGENT'&&b[1]===330000)&&TEST_BOSS_FLAGS.includes('boss330Done'),'330K boss · own projectile pattern and model'],
@@ -3622,6 +3638,7 @@
         '<button type="button" data-sandbox="audio-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#12302d;color:#d5fff3;border:1px solid #4caa96;border-radius:3px">AUDIO TEST</button>'+
         '<button type="button" data-sandbox="combat-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#183028;color:#bdffe6;border:1px solid #55a987;border-radius:3px">COMBAT MECHANICS TEST</button>'+ '<button type="button" data-sandbox="sentinel-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#123238;color:#bafcff;border:1px solid #4eabb0;border-radius:3px">RIFT SENTINEL TEST</button>'+
       '<button type="button" data-sandbox="lancer-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#2b1b35;color:#f0d9ff;border:1px solid #986db4;border-radius:3px">RIFT LANCER TEST</button>'+
+      '<button type="button" data-sandbox="prism-weaver-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#211d3a;color:#ece3ff;border:1px solid #8978c5;border-radius:3px">PRISM WEAVER TEST</button>'+
       '<button type="button" data-sandbox="cinder-boss-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#392114;color:#ffe2bd;border:1px solid #b77b4c;border-radius:3px">CINDER REGENT BOSS</button>'+
         '<button type="button" data-sandbox="weather-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#24142b;color:#f3e5ff;border:1px solid #86569b;border-radius:3px">RAIN TEST</button>'+
         '<button type="button" data-sandbox="blood-rain-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#35101b;color:#ffdce2;border:1px solid #b53d52;border-radius:3px">BLOOD RAIN TEST</button>'+
