@@ -333,3 +333,13 @@ Five contract types reuse existing run systems:
 A cleared contract also grants **14 FLOW**. The next contract waits through a **12-second** completion cooldown; an expired contract has no score or gameplay penalty and uses a **10-second** retry delay. The HUD displays the objective, progress, and remaining time. The Archive records lifetime contract completions, and **RIFT CONTRACTOR** unlocks after five lifetime clears or three clears in one run.
 
 Test Lab now includes an isolated **RIFT CONTRACT TEST** scenario. Its records-disabled ring-harvest preview is exposed to the diagnostic report and live contract-state checks. Source integration is complete; browser playtesting is still needed to assess objective pacing, HUD readability, and contract frequency during long runs.
+
+## Black Starfall and Prism expansion — November 2026
+
+- Added **BLACK STARFALL** as a 470K–490K visual-only weather event. Its meteor streaks and orbital singularity use deterministic, fixed-count Canvas drawing and produce no gameplay hitboxes.
+- Added **PRISM WEAVER** at 465K with a 1.05-second lane telegraph, 0.72-second curved lunge, and once-per-attack near-miss reward of 170 score + 12 FLOW.
+- Added **THE PRISM WARDEN** at 500K: a 66-second, three-core boss with rotating 5/7/9-lane crystal volleys, stage-specific warning windows, projected safe corridors, and swept projectile collision.
+- Added dedicated **BLACK STARFALL**, **PRISM WEAVER TEST**, and damage-enabled **PRISM WARDEN BOSS** Test Lab scenarios. The diagnostic report includes Prism Warden contacts and projectile state.
+- Reused immutable weather-cloud layout definitions to reduce transient per-frame allocations without reducing particle density, animation count, or visual detail.
+
+Static JavaScript parse and source-invariant checks are required before each commit. Browser-level attack and rendering checks are still required before labelling these new encounters fully gameplay-verified.
