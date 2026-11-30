@@ -188,7 +188,7 @@ Yüksek skorlu Lancer, Cinder Regent, Cinderfall ve Void Aurora önizlemeleri, n
 
 ### THE PRISM WARDEN
 
-**500.000** puanda başlayan, **66 saniyelik** üç çekirdekli boss karşılaşmasıdır; yenildiğinde **42.000 puan** verir. Üç aşamada kristal salvoları sırasıyla 5, 7 ve 9 şerit kullanır. Güvenli boşluk her salvo sırasında döner; atıştan önce yaklaşık **1,00 / 0,92 / 0,84 saniyelik** uyarı ve tahmini güvenli koridor gösterilir. Mermiler hafif dikey eğim taşır, dar swept-hitbox ile kareler arasındaki hızlı temaslar da denetlenir. Yenilgi **PRISM WARDEN** başarımını açar.
+**500.000** puanda başlayan, **66 saniyelik** üç çekirdekli boss karşılaşmasıdır; yenildiğinde **42.000 puan** verir. Üç aşamada kristal salvoları sırasıyla 5, 7 ve 9 şerit kullanır. Güvenli boşluk her salvo sırasında tüm şerit konumlarını dolaşır; atıştan önce yaklaşık **1,00 / 0,92 / 0,84 saniyelik** uyarı ve tahmini güvenli koridor gösterilir. Koridorun başlangıç ve varış uçları arena kenarlarından en az **34 piksel** içeride tutulur; Test Lab bu geometriyi farklı oyuncu konumları ve atış süreleriyle otomatik denetler. Mermiler hafif dikey eğim taşır, dar swept-hitbox ile kareler arasındaki hızlı temaslar da denetlenir. Yenilgi **PRISM WARDEN** başarımını açar.
 
 Test Lab'de **PRISM WEAVER TEST** ve hasar-etkin **PRISM WARDEN BOSS** senaryoları bulunur. İki senaryo da normal kayıtları ve başarımları değiştirmeyen sandbox modunda çalışır.
 
