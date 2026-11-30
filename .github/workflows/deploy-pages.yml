@@ -13,23 +13,57 @@ permissions:
 
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  package:
+    name: Package static game
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Upload game files
+      - name: Upload uniquely named Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
+          name: pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: .
+
+  deploy:
+    name: Deploy packaged game
+    needs: package
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait until the Pages artifact is visible
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const artifactName = "pages-" + context.runId + "-" + context.runAttempt;
+            const deadline = Date.now() + 60000;
+            while (Date.now() < deadline) {
+              const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: context.runId,
+                per_page: 100
+              });
+              const matches = data.artifacts.filter(item => item.name === artifactName && !item.expired);
+              if (matches.length === 1) {
+                core.info("Pages artifact is visible: " + artifactName);
+                return;
+              }
+              if (matches.length > 1) {
+                throw new Error("Multiple Pages artifacts found for this attempt: " + artifactName);
+              }
+              await new Promise(resolve => setTimeout(resolve, 2500));
+            }
+            throw new Error("Pages artifact did not become visible within 60 seconds: " + artifactName);
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: pages-${{ github.run_id }}-${{ github.run_attempt }}
