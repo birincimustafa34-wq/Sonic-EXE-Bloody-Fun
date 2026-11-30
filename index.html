@@ -237,7 +237,7 @@
     Object.freeze(['rgba(86,255,218,0)','rgba(86,255,218,.23)','rgba(86,255,218,0)'])
   ]);
   let rainSchedule=[],bloodRainSchedule=[],stormSchedule=[],cinderfallSchedule=[],voidAuroraSchedule=[],fractureBloomSchedule=[],starfallSchedule=[],rainDrops=[],rainTimer=0,rainBlend=0,rainWind=0,rainKind='normal';
-  let stormStrikeClock=0,stormStrikeX=0,stormStrikeWarning=0,stormStrikeActive=0,stormFlashTimer=0,stormStrikeCount=0,stormStrikeHits=0;
+  let stormStrikeClock=0,stormStrikeX=0,stormStrikeWarning=0,stormStrikeActive=0,stormFlashTimer=0,stormStrikeCount=0,stormStrikeHits=0,stormStrikeBlocked=0;
   let boss=null,bossProjectiles=[],bossIntroduced=false,secondBossIntroduced=false,thirdBossIntroduced=false,fourthBossIntroduced=false,bossClearTimer=0,bossIntroTimer=0;
   let bossIntroMessage='SOMETHING IS HUNTING YOU',bossClearMessage='THE HUNTER RETREATED  +1200';
   let dashTimer=0,dashCharges=3;
@@ -1011,7 +1011,7 @@
   }
   function resetRainWeather(){
     rainDrops=[];rainTimer=0;rainBlend=0;rainWind=0;rainKind='normal';
-    stormStrikeClock=0;stormStrikeX=0;stormStrikeWarning=0;stormStrikeActive=0;stormFlashTimer=0;stormStrikeCount=0;stormStrikeHits=0;
+    stormStrikeClock=0;stormStrikeX=0;stormStrikeWarning=0;stormStrikeActive=0;stormFlashTimer=0;stormStrikeCount=0;stormStrikeHits=0;stormStrikeBlocked=0;
     rainSchedule=RAIN_SCORE_BANDS.map(([min,max])=>({min,max,threshold:min+Math.random()*(max-min),duration:11+Math.random()*7,done:false}));
     bloodRainSchedule=BLOOD_RAIN_SCORE_BANDS.map(([min,max])=>({min,max,threshold:min+Math.random()*(max-min),duration:13+Math.random()*7,done:false}));
     stormSchedule=STORM_SCORE_BANDS.map(([min,max])=>({min,max,threshold:min+Math.random()*(max-min),duration:17+Math.random()*3,done:false}));
@@ -1061,9 +1061,13 @@
         stormStrikeActive=Math.max(0,stormStrikeActive-dt);
         const hit=player.x+player.w>stormStrikeX-18&&player.x<stormStrikeX+18&&player.y<GROUND;
         if(hit&&stormStrikeActive>0){
-          if(shieldTimer>0){shieldTimer=0;burst(stormStrikeX,player.y+player.h*.5,'#9cecff',22);sfx('shieldBreak');}
-          else if(expansionProtected()||landingGrace>0){awardScore(90);burst(stormStrikeX,player.y+player.h*.5,'#9cecff',20);}
-          else{stormStrikeHits++;expansionHit(stormStrikeX,player.y+player.h*.5,'#9cecff');}
+          if(shieldTimer>0){shieldTimer=0;stormStrikeBlocked++;burst(stormStrikeX,player.y+player.h*.5,'#9cecff',22);sfx('shieldBreak');}
+          else if(EXPANSION.reboundCharges>0){
+            EXPANSION.reboundCharges=0;stormStrikeBlocked++;EXPANSION.perfectStreak++;
+            awardScore(220);burst(stormStrikeX,player.y+player.h*.5,'#ffd166',25);sfx('shieldBreak');
+          }else if(expansionProtected()){
+            stormStrikeBlocked++;awardScore(90);burst(stormStrikeX,player.y+player.h*.5,'#9cecff',20);
+          }else{stormStrikeHits++;expansionHit(stormStrikeX,player.y+player.h*.5,'#9cecff');}
           stormStrikeActive=0;
         }
       }else{stormStrikeClock-=dt;if(stormStrikeClock<=0){stormStrikeX=96+expansionRandom()*270;stormStrikeWarning=1.02;stormStrikeClock=4.6+expansionRandom()*1.5;stormStrikeCount++;}}
@@ -3453,7 +3457,7 @@
         stormWindows:stormSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),
         cinderfallWindows:cinderfallSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),
         voidAuroraWindows:voidAuroraSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),fractureBloomWindows:fractureBloomSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),starfallWindows:starfallSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),
-        lightning:{warningSeconds:Number(stormStrikeWarning.toFixed(2)),activeSeconds:Number(stormStrikeActive.toFixed(2)),strikes:stormStrikeCount,hits:stormStrikeHits}}},
+        lightning:{warningSeconds:Number(stormStrikeWarning.toFixed(2)),activeSeconds:Number(stormStrikeActive.toFixed(2)),strikes:stormStrikeCount,hits:stormStrikeHits,blocked:stormStrikeBlocked}}},
       audio:{contextState:audio?audio.state:'not-created',resumeAttempts:AUDIO_DIAGNOSTICS.resumeAttempts,resumeSuccesses:AUDIO_DIAGNOSTICS.resumeSuccesses,resumeFailures:AUDIO_DIAGNOSTICS.resumeFailures,sfxEvents:AUDIO_DIAGNOSTICS.events,synthFallbacks:AUDIO_DIAGNOSTICS.synthFallbacks,customPlays:AUDIO_DIAGNOSTICS.customPlays,customPlayFailures:AUDIO_DIAGNOSTICS.customPlayFailures,musicPlayFailures:AUDIO_DIAGNOSTICS.musicPlayFailures,configuredCustomSounds:Object.keys(customSfx),failedCustomSounds:Object.keys(customSfx).filter(name=>customSfx[name].failed),lastError:AUDIO_DIAGNOSTICS.lastError,sandbox:UPGRADE.testMode&&UPGRADE.testScenario==='audio-showcase'?{lastCue:audioTestCue,cuesPlayed:audioTestIndex,secondsUntilNextCue:Number(Math.max(0,audioTestTimer).toFixed(2))}:null},
       frameTiming:{averageFrameMs:Number(FRAME_TIMING.averageMs.toFixed(2)),peakFrameMs:Number(FRAME_TIMING.peakMs.toFixed(2)),slowFramesOver20ms:FRAME_TIMING.slowFrames,measuredFrames:FRAME_TIMING.frames},
       particleBudget:{active:particles.length,maximum:MAX_PARTICLES,withinLimit:particles.length<=MAX_PARTICLES},
@@ -3626,7 +3630,8 @@
       ['Fracture Crown biome',BIOME_INFO.length===5&&BIOME_INFO[4].name==='THE FRACTURE CROWN'&&biomeTierForScore(420000)===4,BIOME_INFO[activeBiomeTier]?.name+' · tier '+activeBiomeTier+' · unlock 420K'],
       ['Void Aurora sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='void-aurora-showcase'||(rainTimer>0&&rainKind==='aurora'&&voidAuroraSchedule[0]?.done===true&&UPGRADE.lastStandTimer>0&&spawnClock>=999&&EXPANSION.spawnClock>=999),'Non-damaging ribbon preview · isolated late-game scene'],
       ['Cinderfall sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='cinderfall-showcase'||(cinderfallSchedule[0]?.done===true&&UPGRADE.lastStandTimer>0),'Non-damaging ash preview · spawn-safe isolated scene'],
-      ['Lightning telegraph safety',Number.isFinite(stormStrikeWarning)&&Number.isFinite(stormStrikeActive)&&stormStrikeWarning>=0&&stormStrikeWarning<=1.02&&stormStrikeActive>=0&&stormStrikeActive<=.24&&stormStrikeHits<=stormStrikeCount,'Warning '+stormStrikeWarning.toFixed(2)+'s · active '+stormStrikeActive.toFixed(2)+'s · '+stormStrikeHits+'/'+stormStrikeCount+' hits'],
+      ['Lightning telegraph safety',Number.isFinite(stormStrikeWarning)&&Number.isFinite(stormStrikeActive)&&stormStrikeWarning>=0&&stormStrikeWarning<=1.02&&stormStrikeActive>=0&&stormStrikeActive<=.24&&stormStrikeHits+stormStrikeBlocked<=stormStrikeCount,'Warning '+stormStrikeWarning.toFixed(2)+'s · active '+stormStrikeActive.toFixed(2)+'s · '+stormStrikeHits+' hits / '+stormStrikeBlocked+' blocked / '+stormStrikeCount+' strikes'],
+      ['Last Stand protection routing',!UPGRADE.testMode||UPGRADE.testScenario!=='storm-showcase'||(UPGRADE.lastStandTimer>0&&expansionProtected()),'Storm test protection uses the shared damage-guard path'],
       ['Weather window separation',sortedWeatherBands.length===15&&sortedWeatherBands.every((band,i)=>i===0||sortedWeatherBands[i-1][1]<band[0])&&lateWeatherBands.length===13&&lateWeatherGaps.every(gap=>gap>=10000),'No overlap · late-game gap '+minimumLateWeatherGap.toLocaleString('en-US')+' points · through '+lateWeatherBands[lateWeatherBands.length-1][1].toLocaleString('en-US')],
       ['Tempest Herald attack',EXPANSION_ENEMIES.some(d=>d.id==='tempestHerald'&&d.kind==='storm'&&d.unlock===170000),'170K aerial elite · telegraphed dive / gust attack'],
       ['Rift Lancer attack',EXPANSION_ENEMIES.some(d=>d.id==='riftLancer'&&d.kind==='lancer'&&d.unlock===195000),'195K elite · lane lock · high-speed lunge'],
@@ -3877,7 +3882,7 @@
     return false;
   }
   function expansionProtected(){
-    return landingGrace>0||EXPANSION.phaseTimer>0||EXPANSION.echoDashTimer>0||EXPANSION.repriseTimer>0||
+    return landingGrace>0||UPGRADE.lastStandTimer>0||EXPANSION.phaseTimer>0||EXPANSION.echoDashTimer>0||EXPANSION.repriseTimer>0||
       EXPANSION.glitchShieldTimer>0||EXPANSION.voidStepTimer>0||EXPANSION.reboundCharges>0||
       player.flight>0||dashTimer>0||shieldTimer>0;
   }
