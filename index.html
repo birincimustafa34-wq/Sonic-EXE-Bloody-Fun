@@ -222,14 +222,21 @@
   const CINDERFALL_SCORE_BANDS=[[355000,370000]];
   const VOID_AURORA_SCORE_BANDS=[[390000,410000]];
   const FRACTURE_BLOOM_SCORE_BANDS=[[435000,455000]];
+  const STARFALL_SCORE_BANDS=[[470000,490000]];
   const FRACTURE_BLOOM_PALETTE=Object.freeze(['#a9e9ff','#c6a7ff','#ff8ab9','#e9f4ff']);
+  const STARFALL_PALETTE=Object.freeze(['#b8a4ff','#7fe7ff','#fff1c9','#e59bff']);
+  const RAIN_CLOUD_LAYOUTS=Object.freeze([
+    Object.freeze({speed:5,offset:35,span:240,shift:120,y:43,w:230,h:38}),
+    Object.freeze({speed:3.2,offset:410,span:300,shift:150,y:68,w:285,h:34}),
+    Object.freeze({speed:4.1,offset:760,span:260,shift:130,y:31,w:190,h:29})
+  ]);
   const VOID_AURORA_PALETTE=Object.freeze([
     Object.freeze(['rgba(54,255,197,0)','rgba(54,255,197,.34)','rgba(54,255,197,0)']),
     Object.freeze(['rgba(62,205,255,0)','rgba(62,205,255,.30)','rgba(62,205,255,0)']),
     Object.freeze(['rgba(166,119,255,0)','rgba(166,119,255,.27)','rgba(166,119,255,0)']),
     Object.freeze(['rgba(86,255,218,0)','rgba(86,255,218,.23)','rgba(86,255,218,0)'])
   ]);
-  let rainSchedule=[],bloodRainSchedule=[],stormSchedule=[],cinderfallSchedule=[],voidAuroraSchedule=[],fractureBloomSchedule=[],rainDrops=[],rainTimer=0,rainBlend=0,rainWind=0,rainKind='normal';
+  let rainSchedule=[],bloodRainSchedule=[],stormSchedule=[],cinderfallSchedule=[],voidAuroraSchedule=[],fractureBloomSchedule=[],starfallSchedule=[],rainDrops=[],rainTimer=0,rainBlend=0,rainWind=0,rainKind='normal';
   let stormStrikeClock=0,stormStrikeX=0,stormStrikeWarning=0,stormStrikeActive=0,stormFlashTimer=0,stormStrikeCount=0,stormStrikeHits=0;
   let boss=null,bossProjectiles=[],bossIntroduced=false,secondBossIntroduced=false,thirdBossIntroduced=false,fourthBossIntroduced=false,bossClearTimer=0,bossIntroTimer=0;
   let bossIntroMessage='SOMETHING IS HUNTING YOU',bossClearMessage='THE HUNTER RETREATED  +1200';
@@ -1010,12 +1017,13 @@
     cinderfallSchedule=CINDERFALL_SCORE_BANDS.map(([min,max])=>({min,max,threshold:min+Math.random()*(max-min),duration:18+Math.random()*4,done:false}));
     voidAuroraSchedule=VOID_AURORA_SCORE_BANDS.map(([min,max])=>({min,max,threshold:min+Math.random()*(max-min),duration:20+Math.random()*5,done:false}));
     fractureBloomSchedule=FRACTURE_BLOOM_SCORE_BANDS.map(([min,max])=>({min,max,threshold:min+Math.random()*(max-min),duration:21+Math.random()*5,done:false}));
+    starfallSchedule=STARFALL_SCORE_BANDS.map(([min,max])=>({min,max,threshold:min+Math.random()*(max-min),duration:20+Math.random()*5,done:false}));
   }
   function startRainEvent(duration,kind='normal'){
-    rainTimer=duration||12;rainWind=kind==='aurora'||kind==='bloom'?0:kind==='storm'?112+Math.random()*48:kind==='cinder'?54+Math.random()*38:52+Math.random()*42;rainKind=kind;
-    const blood=kind==='blood',storm=kind==='storm',cinder=kind==='cinder',aurora=kind==='aurora',bloom=kind==='bloom';
+    rainTimer=duration||12;rainWind=kind==='aurora'||kind==='bloom'||kind==='starfall'?0:kind==='storm'?112+Math.random()*48:kind==='cinder'?54+Math.random()*38:52+Math.random()*42;rainKind=kind;
+    const blood=kind==='blood',storm=kind==='storm',cinder=kind==='cinder',aurora=kind==='aurora',bloom=kind==='bloom',starfall=kind==='starfall';
     if(storm){stormStrikeClock=2.1;stormStrikeWarning=0;stormStrikeActive=0;}
-    rainDrops=aurora||bloom?[]:Array.from({length:storm?142:blood?150:cinder?104:128},()=>{
+    rainDrops=aurora||bloom||starfall?[]:Array.from({length:storm?142:blood?150:cinder?104:128},()=>{
       const drop=makeRainDrop(true);
       if(blood){drop.length=13+Math.random()*10;drop.speed=420+Math.random()*220;drop.alpha=.27+Math.random()*.25;drop.width=.9+Math.random()*.7;}
       else if(storm){drop.length=16+Math.random()*13;drop.speed=520+Math.random()*230;drop.alpha=.2+Math.random()*.25;drop.width=1+Math.random()*.8;}
@@ -1025,12 +1033,13 @@
   }
   function updateRainWeather(dt){
     if(rainTimer<=0){
-      const nextStorm=stormSchedule.find(event=>!event.done),nextBlood=bloodRainSchedule.find(event=>!event.done),nextRain=rainSchedule.find(event=>!event.done),nextCinder=cinderfallSchedule.find(event=>!event.done),nextAurora=voidAuroraSchedule.find(event=>!event.done),nextBloom=fractureBloomSchedule.find(event=>!event.done);
+      const nextStorm=stormSchedule.find(event=>!event.done),nextBlood=bloodRainSchedule.find(event=>!event.done),nextRain=rainSchedule.find(event=>!event.done),nextCinder=cinderfallSchedule.find(event=>!event.done),nextAurora=voidAuroraSchedule.find(event=>!event.done),nextBloom=fractureBloomSchedule.find(event=>!event.done),nextStarfall=starfallSchedule.find(event=>!event.done);
       if(nextStorm&&score>=nextStorm.threshold){nextStorm.done=true;startRainEvent(nextStorm.duration,'storm');}
       else if(nextBlood&&score>=nextBlood.threshold){nextBlood.done=true;startRainEvent(nextBlood.duration,'blood');}
       else if(nextCinder&&score>=nextCinder.threshold){nextCinder.done=true;startRainEvent(nextCinder.duration,'cinder');}
       else if(nextAurora&&score>=nextAurora.threshold){nextAurora.done=true;startRainEvent(nextAurora.duration,'aurora');}
       else if(nextBloom&&score>=nextBloom.threshold){nextBloom.done=true;startRainEvent(nextBloom.duration,'bloom');}
+      else if(nextStarfall&&score>=nextStarfall.threshold){nextStarfall.done=true;startRainEvent(nextStarfall.duration,'starfall');}
       else if(nextRain&&score>=nextRain.threshold){nextRain.done=true;startRainEvent(nextRain.duration,'normal');}
     }else rainTimer=Math.max(0,rainTimer-dt);
     const target=rainTimer>0?1:0;
@@ -1061,7 +1070,7 @@
   }
   function drawRainWeather(){
     if(rainBlend<=.008)return;
-    const blood=rainKind==='blood',storm=rainKind==='storm',cinder=rainKind==='cinder',aurora=rainKind==='aurora',bloom=rainKind==='bloom';
+    const blood=rainKind==='blood',storm=rainKind==='storm',cinder=rainKind==='cinder',aurora=rainKind==='aurora',bloom=rainKind==='bloom',starfall=rainKind==='starfall';
     ctx.save();
     ctx.globalAlpha=rainBlend;
     const skyWash=ctx.createLinearGradient(0,0,0,GROUND);
@@ -1069,6 +1078,8 @@
       skyWash.addColorStop(0,'rgba(17,31,65,.25)');skyWash.addColorStop(.48,'rgba(22,27,65,.17)');skyWash.addColorStop(1,'rgba(9,16,39,.12)');
     }else if(bloom){
       skyWash.addColorStop(0,'rgba(22,28,61,.28)');skyWash.addColorStop(.52,'rgba(30,18,66,.18)');skyWash.addColorStop(1,'rgba(13,10,34,.24)');
+    }else if(starfall){
+      skyWash.addColorStop(0,'rgba(10,9,31,.40)');skyWash.addColorStop(.48,'rgba(13,12,40,.27)');skyWash.addColorStop(1,'rgba(8,7,24,.34)');
     }else if(blood){
       skyWash.addColorStop(0,'rgba(125,16,34,.105)');skyWash.addColorStop(.55,'rgba(102,9,28,.065)');skyWash.addColorStop(1,'rgba(75,5,22,.11)');
     }else if(storm){skyWash.addColorStop(0,'rgba(20,49,72,.19)');skyWash.addColorStop(.55,'rgba(13,34,59,.12)');skyWash.addColorStop(1,'rgba(8,23,42,.2)');
@@ -1079,14 +1090,10 @@
       skyWash.addColorStop(1,'rgba(73,112,139,.045)');
     }
     ctx.fillStyle=skyWash;ctx.fillRect(0,0,W,GROUND);
-    const cloudGroups=[
-      {x:(elapsed*5+35)%(W+240)-120,y:43,w:230,h:38},
-      {x:(elapsed*3.2+410)%(W+300)-150,y:68,w:285,h:34},
-      {x:(elapsed*4.1+760)%(W+260)-130,y:31,w:190,h:29}
-    ];
-    ctx.fillStyle=aurora?'rgba(10,14,38,.12)':bloom?'rgba(16,16,42,.24)':blood?'rgba(54,12,27,.16)':storm?'rgba(13,25,43,.24)':cinder?'rgba(45,32,29,.24)':'rgba(115,139,160,.075)';
-    for(const cloud of cloudGroups){
-      const {x,y,w,h}=cloud;
+    ctx.fillStyle=aurora?'rgba(10,14,38,.12)':bloom?'rgba(16,16,42,.24)':starfall?'rgba(7,8,23,.38)':blood?'rgba(54,12,27,.16)':storm?'rgba(13,25,43,.24)':cinder?'rgba(45,32,29,.24)':'rgba(115,139,160,.075)';
+    for(const cloud of RAIN_CLOUD_LAYOUTS){
+      const x=(elapsed*cloud.speed+cloud.offset)%(W+cloud.span)-cloud.shift;
+      const {y,w,h}=cloud;
       ctx.beginPath();
       ctx.ellipse(x+w*.25,y+h*.55,w*.25,h*.36,0,0,Math.PI*2);
       ctx.ellipse(x+w*.48,y+h*.34,w*.27,h*.49,0,0,Math.PI*2);
@@ -1115,6 +1122,25 @@
         ctx.beginPath();ctx.moveTo(0,-size*2.5);ctx.lineTo(size,0);ctx.lineTo(0,size*2.5);ctx.lineTo(-size,0);ctx.closePath();ctx.fill();ctx.restore();
       }
       ctx.restore();
+    }
+    if(starfall){
+      ctx.save();ctx.globalCompositeOperation='screen';ctx.lineCap='round';
+      const pulse=.5+.5*Math.sin(elapsed*1.35),cx=W*.76,cy=112,orbit=66+pulse*7;
+      ctx.globalAlpha=rainBlend*.48;ctx.strokeStyle='#a99aff';ctx.lineWidth=3;ctx.shadowColor='#8d83ff';ctx.shadowBlur=18;
+      ctx.beginPath();ctx.ellipse(cx,cy,orbit+21,orbit*.46,elapsed*.12,0,Math.PI*2);ctx.stroke();
+      ctx.globalAlpha=rainBlend*.72;ctx.fillStyle='#080718';ctx.beginPath();ctx.arc(cx,cy,orbit*.56,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#e6dfff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(cx,cy,orbit*.56+7,elapsed*.45,elapsed*.45+Math.PI*1.45);ctx.stroke();
+      for(let meteor=0;meteor<18;meteor++){
+        const phase=elapsed*(.42+(meteor%5)*.09)+meteor*2.31;
+        const x=(meteor*113+elapsed*(24+(meteor%4)*17))%W;
+        const y=34+(meteor*59)%Math.max(100,GROUND-105)+Math.sin(phase)*15;
+        const length=12+(meteor%4)*7,colour=STARFALL_PALETTE[meteor%STARFALL_PALETTE.length];
+        ctx.globalAlpha=rainBlend*(.34+.23*(.5+.5*Math.sin(phase*1.6)));
+        ctx.strokeStyle=colour;ctx.shadowColor=colour;ctx.shadowBlur=10+(meteor%3)*3;ctx.lineWidth=meteor%5===0?2:1;
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-length*.72,y+length);ctx.stroke();
+        ctx.fillStyle='#fff';ctx.fillRect(x-1,y-1,2,2);
+      }
+      ctx.shadowBlur=0;ctx.restore();
     }
     if(aurora){
       ctx.save();ctx.globalCompositeOperation='screen';ctx.lineCap='round';ctx.lineJoin='round';
@@ -3350,7 +3376,7 @@
           bloodRainWindows:bloodRainSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),
         stormWindows:stormSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),
         cinderfallWindows:cinderfallSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),
-        voidAuroraWindows:voidAuroraSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),fractureBloomWindows:fractureBloomSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),
+        voidAuroraWindows:voidAuroraSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),fractureBloomWindows:fractureBloomSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),starfallWindows:starfallSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),
         lightning:{warningSeconds:Number(stormStrikeWarning.toFixed(2)),activeSeconds:Number(stormStrikeActive.toFixed(2)),strikes:stormStrikeCount,hits:stormStrikeHits}}},
       audio:{contextState:audio?audio.state:'not-created',resumeAttempts:AUDIO_DIAGNOSTICS.resumeAttempts,resumeSuccesses:AUDIO_DIAGNOSTICS.resumeSuccesses,resumeFailures:AUDIO_DIAGNOSTICS.resumeFailures,sfxEvents:AUDIO_DIAGNOSTICS.events,synthFallbacks:AUDIO_DIAGNOSTICS.synthFallbacks,customPlays:AUDIO_DIAGNOSTICS.customPlays,customPlayFailures:AUDIO_DIAGNOSTICS.customPlayFailures,musicPlayFailures:AUDIO_DIAGNOSTICS.musicPlayFailures,configuredCustomSounds:Object.keys(customSfx),failedCustomSounds:Object.keys(customSfx).filter(name=>customSfx[name].failed),lastError:AUDIO_DIAGNOSTICS.lastError,sandbox:UPGRADE.testMode&&UPGRADE.testScenario==='audio-showcase'?{lastCue:audioTestCue,cuesPlayed:audioTestIndex,secondsUntilNextCue:Number(Math.max(0,audioTestTimer).toFixed(2))}:null},
       frameTiming:{averageFrameMs:Number(FRAME_TIMING.averageMs.toFixed(2)),peakFrameMs:Number(FRAME_TIMING.peakMs.toFixed(2)),slowFramesOver20ms:FRAME_TIMING.slowFrames,measuredFrames:FRAME_TIMING.frames},
@@ -3406,8 +3432,8 @@
       ['K · Chaos Explosion',UPGRADE.explosionCooldown],['J · Perfect Parry',UPGRADE.counterCooldown],
       ['H · Decoy Clone',UPGRADE.decoyCooldown],['T · Chain Lightning',UPGRADE.lightningCooldown]
     ];
-    const sortedWeatherBands=RAIN_SCORE_BANDS.concat(BLOOD_RAIN_SCORE_BANDS,STORM_SCORE_BANDS,CINDERFALL_SCORE_BANDS,VOID_AURORA_SCORE_BANDS,FRACTURE_BLOOM_SCORE_BANDS).slice().sort((a,b)=>a[0]-b[0]);
-    const lateWeatherBands=[RAIN_SCORE_BANDS[2]].concat(BLOOD_RAIN_SCORE_BANDS,STORM_SCORE_BANDS,CINDERFALL_SCORE_BANDS,VOID_AURORA_SCORE_BANDS,FRACTURE_BLOOM_SCORE_BANDS).slice().sort((a,b)=>a[0]-b[0]);
+    const sortedWeatherBands=RAIN_SCORE_BANDS.concat(BLOOD_RAIN_SCORE_BANDS,STORM_SCORE_BANDS,CINDERFALL_SCORE_BANDS,VOID_AURORA_SCORE_BANDS,FRACTURE_BLOOM_SCORE_BANDS,STARFALL_SCORE_BANDS).slice().sort((a,b)=>a[0]-b[0]);
+    const lateWeatherBands=[RAIN_SCORE_BANDS[2]].concat(BLOOD_RAIN_SCORE_BANDS,STORM_SCORE_BANDS,CINDERFALL_SCORE_BANDS,VOID_AURORA_SCORE_BANDS,FRACTURE_BLOOM_SCORE_BANDS,STARFALL_SCORE_BANDS).slice().sort((a,b)=>a[0]-b[0]);
     const lateWeatherGaps=lateWeatherBands.slice(1).map((band,i)=>band[0]-lateWeatherBands[i][1]);
     const minimumLateWeatherGap=lateWeatherGaps.length?Math.min(...lateWeatherGaps):0;
     const ringSpacingSamples=RING_TEST_SPEEDS.map(value=>({speed:value,delay:ringGroupIntervalForSpeed(value,false),worldGap:value*ringGroupIntervalForSpeed(value,false),clearance:value*ringGroupIntervalForSpeed(value,false)-ringGroupClearDistance()}));
@@ -3507,12 +3533,13 @@
       ['Cinderfall schedule',cinderfallSchedule.length===1&&cinderfallSchedule[0].min===CINDERFALL_SCORE_BANDS[0][0]&&cinderfallSchedule[0].max===CINDERFALL_SCORE_BANDS[0][1],rainKind==='cinder'?'CINDERFALL · '+rainTimer.toFixed(1)+'s':'355K–370K late-game event'],
       ['Void Aurora schedule',voidAuroraSchedule.length===1&&voidAuroraSchedule[0].min===VOID_AURORA_SCORE_BANDS[0][0]&&voidAuroraSchedule[0].max===VOID_AURORA_SCORE_BANDS[0][1],rainKind==='aurora'?'VOID AURORA · '+rainTimer.toFixed(1)+'s':'390K–410K late-game event'],
       ['Fracture Bloom schedule',fractureBloomSchedule.length===1&&fractureBloomSchedule[0].min===FRACTURE_BLOOM_SCORE_BANDS[0][0]&&fractureBloomSchedule[0].max===FRACTURE_BLOOM_SCORE_BANDS[0][1],rainKind==='bloom'?'FRACTURE BLOOM · '+rainTimer.toFixed(1)+'s':'435K–455K non-damaging event'],
+      ['Black Starfall schedule',starfallSchedule.length===1&&starfallSchedule[0].min===STARFALL_SCORE_BANDS[0][0]&&starfallSchedule[0].max===STARFALL_SCORE_BANDS[0][1],rainKind==='starfall'?'BLACK STARFALL · '+rainTimer.toFixed(1)+'s':'470K–490K · visual-only'],
       ['Fracture Bloom sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='fracture-bloom-showcase'||(rainTimer>0&&rainKind==='bloom'&&fractureBloomSchedule[0]?.done===true&&UPGRADE.lastStandTimer>0&&spawnClock>=999&&EXPANSION.spawnClock>=999),'Fixed curves and 18 crystal motes · no hitboxes or particles'],
       ['Fracture Crown biome',BIOME_INFO.length===5&&BIOME_INFO[4].name==='THE FRACTURE CROWN'&&biomeTierForScore(420000)===4,BIOME_INFO[activeBiomeTier]?.name+' · tier '+activeBiomeTier+' · unlock 420K'],
       ['Void Aurora sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='void-aurora-showcase'||(rainTimer>0&&rainKind==='aurora'&&voidAuroraSchedule[0]?.done===true&&UPGRADE.lastStandTimer>0&&spawnClock>=999&&EXPANSION.spawnClock>=999),'Non-damaging ribbon preview · isolated late-game scene'],
       ['Cinderfall sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='cinderfall-showcase'||(cinderfallSchedule[0]?.done===true&&UPGRADE.lastStandTimer>0),'Non-damaging ash preview · spawn-safe isolated scene'],
       ['Lightning telegraph safety',Number.isFinite(stormStrikeWarning)&&Number.isFinite(stormStrikeActive)&&stormStrikeWarning>=0&&stormStrikeWarning<=1.02&&stormStrikeActive>=0&&stormStrikeActive<=.24&&stormStrikeHits<=stormStrikeCount,'Warning '+stormStrikeWarning.toFixed(2)+'s · active '+stormStrikeActive.toFixed(2)+'s · '+stormStrikeHits+'/'+stormStrikeCount+' hits'],
-      ['Weather window separation',sortedWeatherBands.length===14&&sortedWeatherBands.every((band,i)=>i===0||sortedWeatherBands[i-1][1]<band[0])&&lateWeatherBands.length===12&&lateWeatherGaps.every(gap=>gap>=10000),'No overlap · late-game gap '+minimumLateWeatherGap.toLocaleString('en-US')+' points · through '+lateWeatherBands[lateWeatherBands.length-1][1].toLocaleString('en-US')],
+      ['Weather window separation',sortedWeatherBands.length===15&&sortedWeatherBands.every((band,i)=>i===0||sortedWeatherBands[i-1][1]<band[0])&&lateWeatherBands.length===13&&lateWeatherGaps.every(gap=>gap>=10000),'No overlap · late-game gap '+minimumLateWeatherGap.toLocaleString('en-US')+' points · through '+lateWeatherBands[lateWeatherBands.length-1][1].toLocaleString('en-US')],
       ['Tempest Herald attack',EXPANSION_ENEMIES.some(d=>d.id==='tempestHerald'&&d.kind==='storm'&&d.unlock===170000),'170K aerial elite · telegraphed dive / gust attack'],
       ['Rift Lancer attack',EXPANSION_ENEMIES.some(d=>d.id==='riftLancer'&&d.kind==='lancer'&&d.unlock===195000),'195K elite · lane lock · high-speed lunge'],
       ['Rift Lancer sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='lancer-showcase'||EXPANSION_STORE.codex.includes('Rift Lancer'),'Isolated showcase · codex-only test registration'],
@@ -4527,6 +4554,7 @@
       ctx.restore();
     }
     if(rainKind==='bloom'&&rainTimer>0){ctx.save();ctx.globalAlpha=Math.max(.78,rainBlend);ctx.textAlign='center';ctx.font='bold 12px Consolas,monospace';ctx.fillStyle='#e5e7ff';ctx.shadowColor='#a98bff';ctx.shadowBlur=14;ctx.fillText('FRACTURE BLOOM // REFRACTED LIGHT  '+rainTimer.toFixed(1)+'s',W/2,34);ctx.restore();}
+    if(rainKind==='starfall'&&rainTimer>0){ctx.save();ctx.globalAlpha=Math.max(.82,rainBlend);ctx.textAlign='center';ctx.font='bold 12px Consolas,monospace';ctx.fillStyle='#e9e1ff';ctx.shadowColor='#9a8aff';ctx.shadowBlur=16;ctx.fillText('BLACK STARFALL // THE SKY IS FALLING  '+rainTimer.toFixed(1)+'s',W/2,34);ctx.restore();}
      if(score>=125000&&state==='running'){
       ctx.globalAlpha=.045+.035*Math.sin(elapsed*5);ctx.fillStyle='#6412a4';ctx.fillRect(0,0,W,H);
       if(score>=225000&&Math.floor(elapsed*14)%5===0){ctx.globalAlpha=.12;ctx.fillStyle='#c85cff';ctx.fillRect(0,(Math.floor(elapsed*37)%H),W,3);}
