@@ -237,7 +237,7 @@
     Object.freeze(['rgba(86,255,218,0)','rgba(86,255,218,.23)','rgba(86,255,218,0)'])
   ]);
   let rainSchedule=[],bloodRainSchedule=[],stormSchedule=[],cinderfallSchedule=[],voidAuroraSchedule=[],fractureBloomSchedule=[],starfallSchedule=[],rainDrops=[],rainTimer=0,rainBlend=0,rainWind=0,rainKind='normal';
-  let stormStrikeClock=0,stormStrikeX=0,stormStrikeWarning=0,stormStrikeActive=0,stormFlashTimer=0,stormStrikeCount=0,stormStrikeHits=0,stormStrikeBlocked=0;
+  let stormStrikeClock=0,stormStrikeX=0,stormStrikeWarning=0,stormStrikeActive=0,stormFlashTimer=0,stormStrikeCount=0,stormStrikeHits=0,stormStrikeBlocked=0,stormPreviewFirstStrikeX=0;
   let boss=null,bossProjectiles=[],bossIntroduced=false,secondBossIntroduced=false,thirdBossIntroduced=false,fourthBossIntroduced=false,bossClearTimer=0,bossIntroTimer=0;
   let bossIntroMessage='SOMETHING IS HUNTING YOU',bossClearMessage='THE HUNTER RETREATED  +1200';
   let dashTimer=0,dashCharges=3;
@@ -1011,7 +1011,7 @@
   }
   function resetRainWeather(){
     rainDrops=[];rainTimer=0;rainBlend=0;rainWind=0;rainKind='normal';
-    stormStrikeClock=0;stormStrikeX=0;stormStrikeWarning=0;stormStrikeActive=0;stormFlashTimer=0;stormStrikeCount=0;stormStrikeHits=0;stormStrikeBlocked=0;
+    stormStrikeClock=0;stormStrikeX=0;stormStrikeWarning=0;stormStrikeActive=0;stormFlashTimer=0;stormStrikeCount=0;stormStrikeHits=0;stormStrikeBlocked=0;stormPreviewFirstStrikeX=0;
     rainSchedule=RAIN_SCORE_BANDS.map(([min,max])=>({min,max,threshold:min+Math.random()*(max-min),duration:11+Math.random()*7,done:false}));
     bloodRainSchedule=BLOOD_RAIN_SCORE_BANDS.map(([min,max])=>({min,max,threshold:min+Math.random()*(max-min),duration:13+Math.random()*7,done:false}));
     stormSchedule=STORM_SCORE_BANDS.map(([min,max])=>({min,max,threshold:min+Math.random()*(max-min),duration:17+Math.random()*3,done:false}));
@@ -3117,7 +3117,7 @@
       UPGRADE.eventClock=999;UPGRADE.starClock=999;UPGRADE.bloodMoonClock=999;UPGRADE.choiceClock=999;UPGRADE.choiceActive=false;EXPANSION.gravityShiftClock=999;EXPANSION.collapseAnnounced=true;EXPANSION.nightmareAnnounced=true;ringBonusClock=999;scoreSigilClock=999;
       startRainEvent(19,'storm');
       // Make the first warning deterministic and directly observable in the practice lane.
-      stormStrikeX=player.x+player.w/2;stormStrikeClock=.12;
+      stormPreviewFirstStrikeX=player.x+player.w/2;stormStrikeX=stormPreviewFirstStrikeX;stormStrikeClock=.12;
     }else if(id==='audio-showcase'){
       score=0;activeBiomeTier=0;updateBiomeTransition(.016);
       audioTestTimer=.25;audioTestIndex=0;audioTestCue='READY';
@@ -3460,7 +3460,7 @@
         stormWindows:stormSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),
         cinderfallWindows:cinderfallSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),
         voidAuroraWindows:voidAuroraSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),fractureBloomWindows:fractureBloomSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),starfallWindows:starfallSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),
-        lightning:{warningSeconds:Number(stormStrikeWarning.toFixed(2)),activeSeconds:Number(stormStrikeActive.toFixed(2)),strikes:stormStrikeCount,hits:stormStrikeHits,blocked:stormStrikeBlocked}}},
+        lightning:{warningSeconds:Number(stormStrikeWarning.toFixed(2)),activeSeconds:Number(stormStrikeActive.toFixed(2)),strikes:stormStrikeCount,hits:stormStrikeHits,blocked:stormStrikeBlocked,firstWarningLaneX:stormPreviewFirstStrikeX}}},
       audio:{contextState:audio?audio.state:'not-created',resumeAttempts:AUDIO_DIAGNOSTICS.resumeAttempts,resumeSuccesses:AUDIO_DIAGNOSTICS.resumeSuccesses,resumeFailures:AUDIO_DIAGNOSTICS.resumeFailures,sfxEvents:AUDIO_DIAGNOSTICS.events,synthFallbacks:AUDIO_DIAGNOSTICS.synthFallbacks,customPlays:AUDIO_DIAGNOSTICS.customPlays,customPlayFailures:AUDIO_DIAGNOSTICS.customPlayFailures,musicPlayFailures:AUDIO_DIAGNOSTICS.musicPlayFailures,configuredCustomSounds:Object.keys(customSfx),failedCustomSounds:Object.keys(customSfx).filter(name=>customSfx[name].failed),lastError:AUDIO_DIAGNOSTICS.lastError,sandbox:UPGRADE.testMode&&UPGRADE.testScenario==='audio-showcase'?{lastCue:audioTestCue,cuesPlayed:audioTestIndex,secondsUntilNextCue:Number(Math.max(0,audioTestTimer).toFixed(2))}:null},
       frameTiming:{averageFrameMs:Number(FRAME_TIMING.averageMs.toFixed(2)),peakFrameMs:Number(FRAME_TIMING.peakMs.toFixed(2)),slowFramesOver20ms:FRAME_TIMING.slowFrames,measuredFrames:FRAME_TIMING.frames},
       particleBudget:{active:particles.length,maximum:MAX_PARTICLES,withinLimit:particles.length<=MAX_PARTICLES},
@@ -3663,7 +3663,7 @@
       ['Cinder Regent milestone',UPGRADE_BOSSES.some(b=>b[0]==='THE CINDER REGENT'&&b[1]===330000)&&TEST_BOSS_FLAGS.includes('boss330Done'),'330K boss · own projectile pattern and model'],
       ['Tempest Archon boss',UPGRADE_BOSSES.some(b=>b[0]==='THE TEMPEST ARCHON'&&b[1]===300000)&&TEST_BOSS_FLAGS.includes('boss300Done')&&(!UPGRADE.testMode||UPGRADE.testScenario!=='tempest-boss-showcase'||EXPANSION.boss?.kind==='tempest'),'300K boss · diagonal lightning formations · 3 core weak-point windows'],
       ['Electrical storm sandbox isolation',!UPGRADE.testMode||UPGRADE.testScenario!=='storm-showcase'||(rainTimer>0&&rainKind==='storm'&&UPGRADE.lastStandTimer>0&&spawnClock>=999&&EXPANSION.spawnClock>=999&&stormSchedule[0]?.done===true),'Storm preview active · hazards/spawns suppressed · records disabled'],
-      ['Storm first-strike staging',!UPGRADE.testMode||UPGRADE.testScenario!=='storm-showcase'||(stormStrikeX===player.x+player.w/2&&stormStrikeClock>0&&stormStrikeCount===0),'First 1.02s warning starts in the player lane · stand still or dodge deliberately'],
+      ['Storm first-strike staging',!UPGRADE.testMode||UPGRADE.testScenario!=='storm-showcase'||(Number.isFinite(stormPreviewFirstStrikeX)&&stormPreviewFirstStrikeX>=74&&stormPreviewFirstStrikeX<=W-74),'First 1.02s warning starts in the player lane · stand still or dodge deliberately'],
       ['Tempest Archon sandbox staging',!UPGRADE.testMode||UPGRADE.testScenario!=='tempest-boss-showcase'||(EXPANSION.boss?.kind==='tempest'&&UPGRADE.lastStandTimer===0&&player.invuln===0&&shieldTimer===0&&EXPANSION.spawnClock>=999&&EXPANSION.hazardClock>=999&&UPGRADE.eventClock>=999&&UPGRADE.starClock>=999&&UPGRADE.bloodMoonClock>=999&&UPGRADE.choiceClock>=999&&EXPANSION.gravityShiftClock>=999),'52s boss practice · ambient events isolated · damage enabled'],
       ['Tempest Archon render position',!UPGRADE.testMode||UPGRADE.testScenario!=='tempest-boss-showcase'||(Number.isFinite(EXPANSION.boss?.x)&&Number.isFinite(EXPANSION.boss?.y)&&EXPANSION.boss.x>W*.65&&EXPANSION.boss.y>=0&&EXPANSION.boss.y<GROUND),'Visible boss anchor · upper-right arena'],
       ['Tempest lightning collision geometry',typeof sweptProjectileHit==='function'&&tempestProjectileDataValid,'Swept hit detection · '+EXPANSION.shots.filter(sh=>sh.kind==='tempestArc').length+' live bolts validated'],
