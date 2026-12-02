@@ -398,3 +398,18 @@ Static validation: inline JavaScript and config parsing passed; deterministic 60
 - The Test Lab now performs a temporary local-storage read/write round trip and restores or removes its probe key. Its JSON report exposes load recovery, save attempts, fallback count, failures, payload size, and the most recent storage error.
 - A GitHub Actions source-validation workflow parses every inline game script and config.js with Node.js. It also exercises the actual ghost-sample downsampler against capacity, endpoint, ordering and invalid-input cases.
 - These checks are automated source validation, not a substitute for live desktop/mobile gameplay and browser quota testing.
+
+
+## December 2026 — Elite attack telegraph repair and Null Reaper
+
+A high-speed timing review found that the elite enemies' generic 2.2–3.6 second initial attack delay often outlasted their travel time to the player. At late-game speeds, Tempest Herald, Rift Lancer and Prism Weaver could cross the play area before their first warning appeared. Their first attack now uses a distance-aware approach clock: it begins its warning near a configured trigger point, then holds just ahead of the player's collision space for the remainder of the telegraph. Existing attack cadence after the first lunge is retained.
+
+The warning profiles are centralized and validated:
+- Rift Lancer: 0.82-second lock / 0.44-second lunge
+- Tempest Herald: 0.78-second warning / 0.56-second dive
+- Prism Weaver: 1.05-second lock / 0.72-second weave
+- Null Reaper: 0.92-second phase lock / 0.64-second curved shear
+
+**Null Reaper** joins the 650K endgame at 112 × 96, worth 3,600 points. Its pale-violet scythe silhouette telegraphs the locked vertical path before a sweeping phase-shear dash. A close evade can award 210 points and 14 FLOW once per attack. The NULL REAPER TEST sandbox isolates the enemy, suppresses ambient spawning and enables temporary Last Stand protection; it does not affect persistent records.
+
+The JavaScript validation workflow now checks the actual telegraph helper functions over 360 / 650 / 850 speed samples, verifies the warning is longer than the final approach, confirms ordinary enemies keep their original delay, and checks the unique Test Lab sandbox registration. These deterministic calculations and static checks do not replace live browser playtesting or device profiling.
