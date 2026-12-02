@@ -1013,16 +1013,17 @@
     {name:'THE GLASS WASTES',color:'#8cecff'},
     {name:'THE STATIC CATHEDRAL',color:'#c7a4ff'},
     {name:'THE ECLIPSE ABYSS',color:'#ff456b'},
-    {name:'THE FRACTURE CROWN',color:'#a9e9ff'}
+    {name:'THE FRACTURE CROWN',color:'#a9e9ff'},
+    {name:'THE ECLIPSE THRONE',color:'#ffe1bd'}
   ];
-  function biomeTierForScore(value){return value>=420000?4:value>=225000?3:value>=140000?2:value>=70000?1:0;}
+  function biomeTierForScore(value){return value>=560000?5:value>=420000?4:value>=225000?3:value>=140000?2:value>=70000?1:0;}
   function updateBiomeTransition(dt){
     const next=biomeTierForScore(score);
     if(next!==activeBiomeTier){
       activeBiomeTier=next;biomeIntroTimer=3.8;
-      const cue=next===1?'biomeGlass':next===2?'biomeCathedral':next===3?'biomeEclipse':next===4?'biomeFracture':null;
+      const cue=next===1?'biomeGlass':next===2?'biomeCathedral':next===3?'biomeEclipse':next===4?'biomeFracture':next===5?'biomeEclipseThrone':null;
       if(cue)sfx(cue);
-      const key=next===1?'glassWastes':next===2?'staticCathedral':next===3?'eclipseAbyss':next===4?'fractureCrown':'forest';
+      const key=next===1?'glassWastes':next===2?'staticCathedral':next===3?'eclipseAbyss':next===4?'fractureCrown':next===5?'eclipseThrone':'forest';
       switchMusicTrack(CONFIG.biomeMusic[key]||CONFIG.music.path||'');
     }else biomeIntroTimer=Math.max(0,biomeIntroTimer-dt);
   }
@@ -1309,7 +1310,7 @@
         ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+8,y+18+(i%4)*6);ctx.lineTo(x-6,y+22+(i%3)*5);ctx.closePath();ctx.fill();
       }
       ctx.globalAlpha=1;
-    }else{
+    }else if(tier===4){
       ctx.fillStyle='rgba(4,7,20,.30)';ctx.fillRect(0,0,W,GROUND);
       const pulse=.5+.5*Math.sin(elapsed*1.35);
       for(let i=0;i<8;i++){
@@ -1326,6 +1327,39 @@
         ctx.lineWidth=2+ring%2;ctx.beginPath();ctx.ellipse(0,0,85+ring*28,25+ring*11,0,0,Math.PI*2);ctx.stroke();ctx.restore();
       }
       ctx.restore();ctx.globalAlpha=.18+.09*pulse;ctx.fillStyle='#9ddfff';ctx.fillRect(0,GROUND-2,W,2);ctx.globalAlpha=1;
+    }else{
+      ctx.fillStyle='rgba(7,5,17,.38)';ctx.fillRect(0,0,W,GROUND);
+      const t=elapsed,pulse=.5+.5*Math.sin(t*.8),cx=W*.73,cy=105+Math.sin(t*.16)*7,r=48+pulse*3;
+      for(let tower=0;tower<7;tower++){
+        const x=((tower*157-t*(7+(tower%3)*2))%(W+180)+W+180)%(W+180)-70;
+        const h=110+(tower%4)*31,base=GROUND-6,w=24+(tower%3)*8;
+        ctx.fillStyle=tower%2?'rgba(9,8,24,.91)':'rgba(17,10,28,.88)';ctx.fillRect(x,base-h,w,h);
+        ctx.strokeStyle=tower%2?'rgba(255,218,179,.32)':'rgba(155,190,255,.32)';ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(x-6,base-h+14);ctx.lineTo(x+w*.5,base-h-13);ctx.lineTo(x+w+6,base-h+14);ctx.stroke();
+        ctx.fillStyle='rgba(255,220,184,.22)';ctx.fillRect(x+w*.5-2,base-h+28,4,h-38);
+      }
+      ctx.save();ctx.globalCompositeOperation='screen';
+      const corona=ctx.createRadialGradient(cx,cy,r*.7,cx,cy,r*2.9);
+      corona.addColorStop(0,'rgba(255,222,176,.02)');corona.addColorStop(.38,'rgba(255,190,130,.18)');corona.addColorStop(1,'rgba(125,112,190,0)');
+      ctx.globalAlpha=.95;ctx.fillStyle=corona;ctx.fillRect(cx-r*3,cy-r*3,r*6,r*6);
+      for(let ring=0;ring<3;ring++){
+        ctx.save();ctx.rotate(t*(ring%2?.035:-.025)+ring*.3);
+        ctx.strokeStyle=ring===0?'rgba(255,225,188,.68)':ring===1?'rgba(178,215,255,.45)':'rgba(206,169,255,.42)';
+        ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=18-ring*3;ctx.lineWidth=ring===0?2.5:1.4;
+        ctx.beginPath();ctx.ellipse(cx,cy,r+18+ring*13,15+ring*8,0,0,Math.PI*2);ctx.stroke();
+        ctx.restore();
+      }
+      ctx.globalAlpha=.9;ctx.fillStyle='#080711';ctx.beginPath();ctx.arc(cx,cy,r*.84,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#ffe7c9';ctx.lineWidth=2.5;ctx.shadowColor='#ffcf9b';ctx.shadowBlur=22;
+      ctx.beginPath();ctx.arc(cx,cy,r*.9,t*.12,t*.12+Math.PI*1.6);ctx.stroke();
+      for(let shard=0;shard<10;shard++){
+        const a=t*.12+shard*Math.PI*.2,rx=r+34+(shard%3)*8,ry=rx*.48;
+        const x=cx+Math.cos(a)*rx,y=cy+Math.sin(a)*ry;
+        ctx.globalAlpha=.48+.22*Math.sin(t*1.6+shard);
+        ctx.fillStyle=shard%2?'#c3b5ff':'#ffe1bd';
+        ctx.save();ctx.translate(x,y);ctx.rotate(a+t*.08);ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(4,0);ctx.lineTo(0,4);ctx.lineTo(-4,0);ctx.closePath();ctx.fill();ctx.restore();
+      }
+      ctx.restore();ctx.globalAlpha=.2+.08*pulse;ctx.fillStyle='#d3b8ff';ctx.fillRect(0,GROUND-2,W,2);ctx.globalAlpha=1;
     }
     ctx.restore();
   }
@@ -2934,7 +2968,7 @@
     nearMisses:0,enemyKills:0,pickupsCollected:0,bossesDefeated:0,
     runSamples:[],runSampleWriteIndex:0,ghostSamples:[],ghostClock:0,ghostAppearanceTimer:0,ghostAppearanceClock:0,ghostAppearanceCount:0,adaptiveFactor:1,
     boss85Done:false,boss110Done:false,boss135Done:false,boss165Done:false,
-    boss150Done:false,boss175Done:false,boss185Done:false,boss200Done:false,boss215Done:false,boss250Done:false,boss275Done:false,boss300Done:false,boss330Done:false,boss360Done:false,boss500Done:false,
+    boss150Done:false,boss175Done:false,boss185Done:false,boss200Done:false,boss215Done:false,boss250Done:false,boss275Done:false,boss300Done:false,boss330Done:false,boss360Done:false,boss500Done:false,boss600Done:false,
     collapseAnnounced:false,nightmareAnnounced:false,finalEra:false,
     menuPanel:null,menuButtons:null,achievementToast:'',achievementToastTimer:0,
     contract:null,contractMilestoneIndex:0,contractCooldown:0,lastContractId:'',
@@ -2971,15 +3005,45 @@
   const UPGRADE_BOSSES=[
     ['THE HOLLOW KING',85000],['THE MACHINE',110000],['THE WATCHER',135000],['THE ABSOLUTE',150000],
     ['THE FRACTURED',165000],['NULL SOVEREIGN REMATCH',175000],['THE STATIC CHOIR',185000],['THE LAST SIGNAL',200000],
-    ['THE RED JUDGE',215000],['THE UNWRITTEN',250000],['THE PALE ARCHITECT',275000],['THE TEMPEST ARCHON',300000],['THE CINDER REGENT',330000],['THE MIRROR WARDEN',360000],['THE PRISM WARDEN',500000]
+    ['THE RED JUDGE',215000],['THE UNWRITTEN',250000],['THE PALE ARCHITECT',275000],['THE TEMPEST ARCHON',300000],['THE CINDER REGENT',330000],['THE MIRROR WARDEN',360000],['THE PRISM WARDEN',500000],['THE ECLIPSE SOVEREIGN',600000]
   ];
 
-  const TEST_BOSS_FLAGS=['boss85Done','boss110Done','boss135Done','boss150Done','boss165Done','boss175Done','boss185Done','boss200Done','boss215Done','boss250Done','boss275Done','boss300Done','boss330Done','boss360Done','boss500Done'];
+  const TEST_BOSS_FLAGS=['boss85Done','boss110Done','boss135Done','boss150Done','boss165Done','boss175Done','boss185Done','boss200Done','boss215Done','boss250Done','boss275Done','boss300Done','boss330Done','boss360Done','boss500Done','boss600Done'];
   const PRISM_WARDEN_LANE_PATTERNS=Object.freeze({
     1:Object.freeze([-104,-52,0,52,104]),
     2:Object.freeze([-144,-96,-48,0,48,96,144]),
     3:Object.freeze([-176,-132,-88,-44,0,44,88,132,176])
   });
+  const ECLIPSE_SOVEREIGN_LANE_PATTERNS=Object.freeze({
+    1:Object.freeze([-96,-48,0,48,96]),
+    2:Object.freeze([-132,-88,-44,0,44,88,132]),
+    3:Object.freeze([-176,-132,-88,-44,0,44,88,132,176])
+  });
+  function eclipseSovereignPatternGeometryValid(){
+    const inset=36,travelSamples=12,playerSamples=12;
+    for(let stage=1;stage<=3;stage++){
+      const offsets=ECLIPSE_SOVEREIGN_LANE_PATTERNS[stage],count=offsets.length;
+      if(count!==stage*2+3||offsets.some((value,index)=>!Number.isFinite(value)||Math.abs(value)>(GROUND-60)/2||(index>0&&value<=offsets[index-1])))return false;
+      const visited=new Set();
+      for(let volley=1;volley<=count;volley++){
+        const gapIndex=(volley*3+stage)%count;visited.add(gapIndex);
+        const baseDrift=(volley%2===0?1:-1)*(stage===1?16:stage===2?22:28);
+        const drift=baseDrift*(gapIndex-(count-1)/2)*.14,startOffset=offsets[gapIndex];
+        for(let t=0;t<=travelSamples;t++){
+          const travelTime=.8+t*.1,endOffset=startOffset+drift*travelTime+Math.sin(travelTime*5.4)*9;
+          const minCenter=Math.max(inset-startOffset,inset-endOffset),maxCenter=Math.min(GROUND-inset-startOffset,GROUND-inset-endOffset);
+          if(!Number.isFinite(endOffset)||minCenter>maxCenter)return false;
+          for(let p=0;p<=playerSamples;p++){
+            const desired=75+(GROUND-90-75)*p/playerSamples,center=Math.max(minCenter,Math.min(maxCenter,desired));
+            const startY=center+startOffset,endY=center+endOffset;
+            if(startY<inset-1e-8||startY>GROUND-inset+1e-8||endY<inset-1e-8||endY>GROUND-inset+1e-8)return false;
+          }
+        }
+      }
+      if(visited.size!==count)return false;
+    }
+    return true;
+  }
   function prismWardenPatternGeometryValid(){
     const inset=34,travelSamples=12,playerSamples=12;
     for(let stage=1;stage<=3;stage++){
@@ -3113,6 +3177,22 @@
       cinderfallSchedule.forEach(event=>event.done=true);voidAuroraSchedule.forEach(event=>event.done=true);fractureBloomSchedule.forEach(event=>event.done=true);starfallSchedule.forEach(event=>event.done=true);
       rainTimer=0;rainBlend=0;rainDrops=[];rainWind=0;rainKind='normal';
       startExpansionBoss('THE PRISM WARDEN',66,42000,'prismWarden');
+    }else if(id==='eclipse-sovereign-showcase'){
+      score=600000;activeBiomeTier=biomeTierForScore(score);
+      bossIntroduced=true;secondBossIntroduced=true;thirdBossIntroduced=true;fourthBossIntroduced=true;
+      boss=null;bossProjectiles=[];EXPANSION.boss=null;EXPANSION.shots=[];EXPANSION.enemies=[];EXPANSION.hazards=[];EXPANSION.pickups=[];EXPANSION.echoWaves=[];
+      obstacles=[];rings=[];emeralds=[];shields=[];scoreSigils=[];particles=[];trail=[];worldDetails=[];embers=[];
+      spawnClock=999;ringClock=999;emeraldClock=999;shieldClock=999;
+      EXPANSION.spawnClock=999;EXPANSION.hazardClock=999;EXPANSION.pickupClock=999;EXPANSION.ghostAppearanceClock=999;EXPANSION.shadowPursuitClock=999;
+      UPGRADE.lastStandTimer=0;UPGRADE.eventClock=999;UPGRADE.starClock=999;UPGRADE.bloodMoonClock=999;UPGRADE.choiceClock=999;UPGRADE.choiceActive=false;
+      player.invuln=0;shieldTimer=0;landingGrace=0;dashTimer=0;player.x=132;player.y=GROUND-player.h;player.vy=0;player.jumps=0;player.flight=0;player.sliding=false;
+      EXPANSION.phaseTimer=0;EXPANSION.echoDashTimer=0;EXPANSION.repriseTimer=0;EXPANSION.glitchShieldTimer=0;EXPANSION.voidStepTimer=0;EXPANSION.reboundCharges=0;EXPANSION.hitCooldown=0;
+      EXPANSION.gravityShiftClock=999;EXPANSION.collapseAnnounced=true;EXPANSION.nightmareAnnounced=true;ringBonusClock=999;scoreSigilClock=999;
+      rainSchedule.forEach(event=>event.done=true);bloodRainSchedule.forEach(event=>event.done=true);stormSchedule.forEach(event=>event.done=true);
+      cinderfallSchedule.forEach(event=>event.done=true);voidAuroraSchedule.forEach(event=>event.done=true);fractureBloomSchedule.forEach(event=>event.done=true);
+      starfallSchedule.forEach(event=>event.done=true);eclipseCoronaSchedule.forEach(event=>event.done=true);
+      rainTimer=0;rainBlend=0;rainDrops=[];rainWind=0;rainKind='normal';
+      startExpansionBoss('THE ECLIPSE SOVEREIGN',72,55000,'eclipseSovereign');
     }else if(id==='sentinel-showcase'){
       score=150000;activeBiomeTier=biomeTierForScore(score);
       bossIntroduced=true;secondBossIntroduced=true;thirdBossIntroduced=true;fourthBossIntroduced=true;
@@ -3487,7 +3567,7 @@
     EXPANSION.adaptiveFactor=1;EXPANSION.hitCooldown=0;EXPANSION.bossRushNext=15000;
     EXPANSION.boss85Done=false;EXPANSION.boss110Done=false;EXPANSION.boss135Done=false;EXPANSION.boss165Done=false;
     EXPANSION.boss150Done=false;EXPANSION.boss175Done=false;EXPANSION.boss185Done=false;
-    EXPANSION.boss200Done=false;EXPANSION.boss215Done=false;EXPANSION.boss250Done=false;EXPANSION.boss275Done=false;EXPANSION.boss300Done=false;EXPANSION.boss330Done=false;EXPANSION.boss360Done=false;EXPANSION.boss500Done=false;EXPANSION.collapseAnnounced=false;
+    EXPANSION.boss200Done=false;EXPANSION.boss215Done=false;EXPANSION.boss250Done=false;EXPANSION.boss275Done=false;EXPANSION.boss300Done=false;EXPANSION.boss330Done=false;EXPANSION.boss360Done=false;EXPANSION.boss500Done=false;EXPANSION.boss600Done=false;EXPANSION.collapseAnnounced=false;
     resetUltimateSystems();
     EXPANSION.nightmareAnnounced=false;EXPANSION.finalEra=false;EXPANSION.achievementToastTimer=0;
     EXPANSION.contract=null;EXPANSION.contractMilestoneIndex=0;EXPANSION.contractCooldown=0;
@@ -3575,6 +3655,7 @@
       },
       legacyBossEncounterActive:legacyBossEncounterActive(),simultaneousBossEncounters:legacyBossEncounterActive()&&!!EXPANSION.boss,
       prismWarden:{active:boss?.kind==='prismWarden',projectiles:EXPANSION.shots.filter(sh=>sh.kind==='prismArc').length,projectilesValid:EXPANSION.shots.filter(sh=>sh.kind==='prismArc').every(sh=>[sh.x,sh.y,sh.baseY,sh.age,sh.vy,sh.phase,sh.speed,sh.w,sh.h].every(Number.isFinite)&&sh.age>=0&&sh.speed>0&&sh.w>0&&sh.h>0),warningSeconds:Number((boss?.kind==='prismWarden'?boss.warning:0).toFixed(2)),safeLaneY:Number(boss?.kind==='prismWarden'?(boss.warningPlan?.safeLaneY||0):0),contacts:boss?.kind==='prismWarden'?(boss.contacts||0):0,protectedContacts:boss?.kind==='prismWarden'?(boss.protectedContacts||0):0,damageContacts:boss?.kind==='prismWarden'?(boss.damageContacts||0):0,lastContact:boss?.kind==='prismWarden'?boss.lastContact:null},
+      eclipseSovereign:{active:boss?.kind==='eclipseSovereign',projectiles:EXPANSION.shots.filter(sh=>sh.kind==='eclipseShard').length,projectilesValid:EXPANSION.shots.filter(sh=>sh.kind==='eclipseShard').every(sh=>[sh.x,sh.y,sh.baseY,sh.age,sh.vy,sh.phase,sh.speed,sh.w,sh.h].every(Number.isFinite)&&sh.age>=0&&sh.speed>0&&sh.w>0&&sh.h>0),patternGeometryValid:eclipseSovereignPatternGeometryValid(),warningSeconds:Number((boss?.kind==='eclipseSovereign'?boss.warning:0).toFixed(2)),safeLaneY:Number(boss?.kind==='eclipseSovereign'?(boss.warningPlan?.safeLaneY||0):0),contacts:boss?.kind==='eclipseSovereign'?(boss.contacts||0):0,protectedContacts:boss?.kind==='eclipseSovereign'?(boss.protectedContacts||0):0,damageContacts:boss?.kind==='eclipseSovereign'?(boss.damageContacts||0):0,lastContact:boss?.kind==='eclipseSovereign'?boss.lastContact:null},
       boss:boss?{name:boss.name,kind:boss.kind,timeLeft:Number(boss.timer.toFixed(2)),cores:boss.cores,stage:boss.stage,volley:boss.volley,
         weaknessTime:Number(boss.weaknessTimer.toFixed(2)),warningSeconds:Number((boss.warning||0).toFixed(2)),safeLaneY:boss.warningPlan?Math.round(boss.warningPlan.safeLaneY):null,
         lightningShots:EXPANSION.shots.filter(sh=>sh.kind==='tempestArc').length,contacts:boss.contacts||0,protectedContacts:boss.protectedContacts||0,damageContacts:boss.damageContacts||0,lastContact:boss.lastContact||'NONE'}:null,
@@ -3640,6 +3721,12 @@
       [EXPANSION.boss.contacts,EXPANSION.boss.protectedContacts,EXPANSION.boss.damageContacts,EXPANSION.boss.lastContactTimer].every(Number.isFinite)&&
       EXPANSION.boss.contacts>=0&&EXPANSION.boss.protectedContacts>=0&&EXPANSION.boss.damageContacts>=0&&
       EXPANSION.boss.protectedContacts+EXPANSION.boss.damageContacts<=EXPANSION.boss.contacts;
+    const eclipseProjectileDataValid=EXPANSION.shots.filter(sh=>sh.kind==='eclipseShard').every(sh=>[sh.x,sh.y,sh.baseY,sh.age,sh.vy,sh.phase,sh.speed,sh.w,sh.h].every(Number.isFinite)&&sh.age>=0&&sh.speed>0&&sh.w>0&&sh.h>0);
+    const eclipseTelemetryValid=!EXPANSION.boss||EXPANSION.boss.kind!=='eclipseSovereign'||
+      [EXPANSION.boss.contacts,EXPANSION.boss.protectedContacts,EXPANSION.boss.damageContacts,EXPANSION.boss.lastContactTimer].every(Number.isFinite)&&
+      EXPANSION.boss.contacts>=0&&EXPANSION.boss.protectedContacts>=0&&EXPANSION.boss.damageContacts>=0&&
+      EXPANSION.boss.protectedContacts+EXPANSION.boss.damageContacts<=EXPANSION.boss.contacts;
+    const eclipseWarningValid=!boss||boss.kind!=='eclipseSovereign'||(Number.isFinite(boss.warning)&&boss.warning>=0&&(!boss.warningPlan||(Array.isArray(boss.warningPlan.offsets)&&boss.warningPlan.offsets.length===(boss.stage===1?5:boss.stage===2?7:9)&&Number.isInteger(boss.warningPlan.gapIndex)&&boss.warningPlan.gapIndex>=0&&boss.warningPlan.gapIndex<boss.warningPlan.offsets.length&&[boss.warningPlan.safeLaneY,boss.warningPlan.safeLaneStartY].every(Number.isFinite)&&boss.warningPlan.safeLaneY>=36&&boss.warningPlan.safeLaneY<=GROUND-36&&boss.warningPlan.safeLaneStartY>=36&&boss.warningPlan.safeLaneStartY<=GROUND-36)));
     const cinderWarningValid=!boss||boss.kind!=='cinderRegent'||(Number.isFinite(boss.warning)&&boss.warning>=0&&(!boss.warningPlan||(Array.isArray(boss.warningPlan.offsets)&&Number.isInteger(boss.warningPlan.gapIndex)&&boss.warningPlan.gapIndex>=0&&boss.warningPlan.gapIndex<boss.warningPlan.offsets.length&&Number.isFinite(boss.warningPlan.safeLaneY)&&boss.warningPlan.safeLaneY>=30&&boss.warningPlan.safeLaneY<=GROUND-30)));
     const lancerDataValid=EXPANSION.enemies.filter(e=>e.id==='riftLancer').every(e=>Number.isFinite(e.attackWarning)&&e.attackWarning>=0&&e.attackWarning<=.82&&Number.isFinite(e.attackLunge)&&e.attackLunge>=0&&e.attackLunge<=.44&&typeof e.lungeNearMissAwarded==='boolean');
     const bonusRingSamples=RING_TEST_SPEEDS.map(value=>({speed:value,early:bonusRingDelayForSpeed(60000,value,false),late:bonusRingDelayForSpeed(80000,value,false)}));
@@ -3718,7 +3805,8 @@
       ['Eclipse Corona sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='eclipse-corona-showcase'||(rainTimer>0&&rainKind==='corona'&&eclipseCoronaSchedule[0]?.done===true&&UPGRADE.lastStandTimer>0&&player.invuln>0&&spawnClock>=999&&EXPANSION.spawnClock>=999&&rainDrops.length===0&&stormStrikeWarning===0&&stormStrikeActive===0),'Isolated eclipse render · zero rain drops · no lightning, particles or damage'],
       ['Black Starfall sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='starfall-showcase'||(rainTimer>0&&rainKind==='starfall'&&starfallSchedule[0]?.done===true&&UPGRADE.lastStandTimer>0&&spawnClock>=999&&EXPANSION.spawnClock>=999),'Fixed star paths · no rain drops, particles, hitboxes or damage'],
       ['Fracture Bloom sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='fracture-bloom-showcase'||(rainTimer>0&&rainKind==='bloom'&&fractureBloomSchedule[0]?.done===true&&UPGRADE.lastStandTimer>0&&spawnClock>=999&&EXPANSION.spawnClock>=999),'Fixed curves and 18 crystal motes · no hitboxes or particles'],
-      ['Fracture Crown biome',BIOME_INFO.length===5&&BIOME_INFO[4].name==='THE FRACTURE CROWN'&&biomeTierForScore(420000)===4,BIOME_INFO[activeBiomeTier]?.name+' · tier '+activeBiomeTier+' · unlock 420K'],
+      ['Fracture Crown biome',BIOME_INFO[4].name==='THE FRACTURE CROWN'&&biomeTierForScore(420000)===4,'Tier 4 · unlock 420K'],
+      ['Eclipse Throne biome',BIOME_INFO.length===6&&BIOME_INFO[5].name==='THE ECLIPSE THRONE'&&biomeTierForScore(560000)===5,BIOME_INFO[activeBiomeTier]?.name+' · tier '+activeBiomeTier+' · unlock 560K'],
       ['Void Aurora sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='void-aurora-showcase'||(rainTimer>0&&rainKind==='aurora'&&voidAuroraSchedule[0]?.done===true&&UPGRADE.lastStandTimer>0&&spawnClock>=999&&EXPANSION.spawnClock>=999),'Non-damaging ribbon preview · isolated late-game scene'],
       ['Cinderfall sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='cinderfall-showcase'||(cinderfallSchedule[0]?.done===true&&UPGRADE.lastStandTimer>0),'Non-damaging ash preview · spawn-safe isolated scene'],
       ['Lightning telegraph safety',Number.isFinite(stormStrikeWarning)&&Number.isFinite(stormStrikeActive)&&stormStrikeWarning>=0&&stormStrikeWarning<=1.02&&stormStrikeActive>=0&&stormStrikeActive<=.24&&stormStrikeHits+stormStrikeBlocked<=stormStrikeCount,'Warning '+stormStrikeWarning.toFixed(2)+'s · active '+stormStrikeActive.toFixed(2)+'s · '+stormStrikeHits+' hits / '+stormStrikeBlocked+' blocked / '+stormStrikeCount+' strikes'],
@@ -3732,6 +3820,12 @@
       ['Mirror Warden registration',UPGRADE_BOSSES.some(b=>b[0]==='THE MIRROR WARDEN'&&b[1]===360000)&&TEST_BOSS_FLAGS.includes('boss360Done'),'360K boss · mirror shard volley pattern'],
       ['Mirror Warden trajectory',mirrorProjectileDataValid,'All mirror shards have finite, bounded trajectory data'],
        ['Prism Warden registration',UPGRADE_BOSSES.some(b=>b[0]==='THE PRISM WARDEN'&&b[1]===500000)&&TEST_BOSS_FLAGS.includes('boss500Done'),'500K boss · 66s · three-core vulnerability system'],
+      ['Eclipse Sovereign registration',UPGRADE_BOSSES.some(b=>b[0]==='THE ECLIPSE SOVEREIGN'&&b[1]===600000)&&TEST_BOSS_FLAGS.includes('boss600Done'),'600K boss · 72s · three-core umbra encounter'],
+      ['Eclipse Sovereign pattern geometry',eclipseSovereignPatternGeometryValid(),'5/7/9 lanes · rotating gaps · 36px safe inset · bounded predictive drift'],
+      ['Eclipse Sovereign projectile geometry',eclipseProjectileDataValid,EXPANSION.shots.filter(sh=>sh.kind==='eclipseShard').length+' active umbra shards · swept collision enabled'],
+      ['Eclipse Sovereign telegraph lane',eclipseWarningValid,boss?.kind==='eclipseSovereign'&&boss.warning>0?'STAGE '+boss.stage+' · UMBRA GAP '+boss.warning.toFixed(2)+'s · target Y '+Math.round(boss.warningPlan?.safeLaneY||0):'Moving umbra gap prediction ready'],
+      ['Eclipse Sovereign contact telemetry',eclipseTelemetryValid,boss?.kind==='eclipseSovereign'?(boss.contacts||0)+' contacts · '+(boss.protectedContacts||0)+' blocked · '+(boss.damageContacts||0)+' damage':'Counters ready for boss test'],
+      ['Eclipse Sovereign sandbox staging',!UPGRADE.testMode||UPGRADE.testScenario!=='eclipse-sovereign-showcase'||(boss?.kind==='eclipseSovereign'&&UPGRADE.lastStandTimer===0&&player.invuln===0&&shieldTimer===0&&landingGrace===0&&EXPANSION.hitCooldown===0&&EXPANSION.spawnClock>=999&&EXPANSION.hazardClock>=999&&UPGRADE.eventClock>=999&&UPGRADE.starClock>=999&&UPGRADE.choiceClock>=999),'72s lethal boss practice · normal spawns/events suppressed · records disabled'],
        ['Prism Warden projectile geometry',prismProjectileDataValid,EXPANSION.shots.filter(sh=>sh.kind==='prismArc').length+' active crystal arcs · swept collision geometry'],
        ['Prism Warden pattern geometry',prismWardenPatternGeometryValid(),'All 5/7/9-lane patterns rotate through every gap · safe inset 34px · 0.8–2.0s travel'],
       ['Prism Warden telegraph lane',prismWarningValid,boss?.kind==='prismWarden'&&boss.warning>0?'STAGE '+boss.stage+' · '+(boss.warningPlan?.offsets.length||0)+' lanes · PRISM GAP '+boss.warning.toFixed(2)+'s · target Y '+Math.round(boss.warningPlan?.safeLaneY||0):'Rotating 5/7/9-lane safe-path prediction ready'],
@@ -3809,6 +3903,7 @@
         '<button type="button" data-sandbox="fracture-bloom-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#25203d;color:#e7e1ff;border:1px solid #8d82c9;border-radius:3px">FRACTURE BLOOM</button>'+
         '<button type="button" data-sandbox="mirror-boss-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#152d3d;color:#d7f4ff;border:1px solid #6aa7c7;border-radius:3px">MIRROR WARDEN BOSS</button>'+
       '<button type="button" data-sandbox="prism-boss-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#211d3a;color:#ece3ff;border:1px solid #8978c5;border-radius:3px">PRISM WARDEN BOSS</button>'+
+      '<button type="button" data-sandbox="eclipse-sovereign-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#352718;color:#ffe7c9;border:1px solid #bd9665;border-radius:3px">ECLIPSE SOVEREIGN BOSS TEST</button>'+
       '<button type="button" data-sandbox="void-aurora-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#102c3b;color:#d4fff3;border:1px solid #5aafad;border-radius:3px">VOID AURORA TEST</button>'+
       '<button type="button" data-sandbox="starfall-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#211d3a;color:#ece3ff;border:1px solid #8978c5;border-radius:3px">BLACK STARFALL</button>'+
       '<button type="button" data-sandbox="eclipse-corona-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#352516;color:#ffe3c7;border:1px solid #b88457;border-radius:3px">ECLIPSE CORONA</button>'+
@@ -4033,27 +4128,27 @@
     bossIntroMessage=name.toUpperCase()+' HAS ENTERED THE COLLAPSE';
     bossIntroTimer=3.0;shake=.28;flash=.24;
     burst(W-165,120,'#d477ff',30);
-    const bossCue=kind==='staticChoir'?'bossChoir':kind==='redJudge'?'bossJudge':kind==='paleArchitect'||kind==='cinderRegent'?'bossArchitect':kind==='mirrorWarden'?'bossMirror':kind==='prismWarden'?'bossPrism':kind==='tempest'?'shield':null;
+    const bossCue=kind==='staticChoir'?'bossChoir':kind==='redJudge'?'bossJudge':kind==='paleArchitect'||kind==='cinderRegent'?'bossArchitect':kind==='mirrorWarden'?'bossMirror':kind==='prismWarden'?'bossPrism':kind==='eclipseSovereign'?'bossEclipse':kind==='tempest'?'shield':null;
     sfx(bossCue||'smash');
   }
   function updateExpansionBoss(dt,playerBox){
     const b=EXPANSION.boss;if(!b)return;
     const slowFactor=EXPANSION.timeFractureTimer>0?.58:1;
     b.lastContactTimer=Math.max(0,(b.lastContactTimer||0)-dt);
-    b.timer-=dt;b.phase+=dt*(b.kind==='mirrorWarden'?2.05:b.kind==='final'?2.3:1.65)*slowFactor;
+    b.timer-=dt;b.phase+=dt*(b.kind==='mirrorWarden'?2.05:b.kind==='eclipseSovereign'?1.9:b.kind==='final'?2.3:1.65)*slowFactor;
     b.weaknessClock-=dt;
     if(b.weaknessClock<=0&&b.weaknessTimer<=0){b.weaknessTimer=2.15;b.weaknessClock=7.2;}
     if(b.weaknessTimer>0)b.weaknessTimer=Math.max(0,b.weaknessTimer-dt);
     const stage=b.timer<b.duration*.34?3:b.timer<b.duration*.68?2:1;
     b.stage=stage;
     let volleyPlan=null;
-    if((b.kind==='cinderRegent'||b.kind==='mirrorWarden'||b.kind==='prismWarden')&&b.warningPlan){
+    if((b.kind==='cinderRegent'||b.kind==='mirrorWarden'||b.kind==='prismWarden'||b.kind==='eclipseSovereign')&&b.warningPlan){
       const plan=b.warningPlan;
       const travelTime=Math.max(0,(W-115-(player.x-25))/plan.shotSpeed);
       const startOffset=plan.offsets[plan.gapIndex];
-      const laneDrift=b.kind==='mirrorWarden'?plan.mirrorGapDrift:b.kind==='prismWarden'?plan.prismGapDrift:plan.cinderDrift;
-      const endOffset=startOffset+laneDrift*travelTime+Math.sin(travelTime*6)*(b.kind==='prismWarden'?8:b.kind==='mirrorWarden'?6:5);
-      const safeInset=b.kind==='prismWarden'?34:30;
+      const laneDrift=b.kind==='mirrorWarden'?plan.mirrorGapDrift:b.kind==='prismWarden'?plan.prismGapDrift:b.kind==='eclipseSovereign'?plan.eclipseGapDrift:plan.cinderDrift;
+      const endOffset=startOffset+laneDrift*travelTime+Math.sin(travelTime*(b.kind==='eclipseSovereign'?5.4:6))*(b.kind==='eclipseSovereign'?9:b.kind==='prismWarden'?8:b.kind==='mirrorWarden'?6:5);
+      const safeInset=b.kind==='eclipseSovereign'?36:b.kind==='prismWarden'?34:30;
       const minCenter=Math.max(safeInset-startOffset,safeInset-endOffset);
       const maxCenter=Math.min(GROUND-safeInset-startOffset,GROUND-safeInset-endOffset);
       plan.center=Math.max(minCenter,Math.min(maxCenter,plan.center));
@@ -4070,7 +4165,8 @@
         const cinderOffsets=stage===1?[-108,-36,36,108]:stage===2?[-162,-108,-54,0,54,108,162]:[-198,-144,-90,-36,18,72,126,180];
         const mirrorOffsets=stage===1?[-108,-54,0,54,108]:stage===2?[-162,-108,-54,0,54,108,162]:[-198,-148.5,-99,-49.5,0,49.5,99,148.5,198];
         const prismOffsets=PRISM_WARDEN_LANE_PATTERNS[stage];
-        const offsets=b.kind==='tempest'?tempestOffsets:b.kind==='cinderRegent'?cinderOffsets:b.kind==='mirrorWarden'?mirrorOffsets:b.kind==='prismWarden'?prismOffsets:b.kind==='redJudge'?(stage===1?[-105,0,105]:stage===2?[-145,-70,0,70,145]:[-170,-120,-70,0,70,120,170]):standardOffsets;
+        const eclipseOffsets=ECLIPSE_SOVEREIGN_LANE_PATTERNS[stage];
+        const offsets=b.kind==='tempest'?tempestOffsets:b.kind==='cinderRegent'?cinderOffsets:b.kind==='mirrorWarden'?mirrorOffsets:b.kind==='prismWarden'?prismOffsets:b.kind==='eclipseSovereign'?eclipseOffsets:b.kind==='redJudge'?(stage===1?[-105,0,105]:stage===2?[-145,-70,0,70,145]:[-170,-120,-70,0,70,120,170]):standardOffsets;
         if(b.kind==='cinderRegent'){
           const nextVolley=b.volley+1;
           const safeGapIndices=stage===1?[1,2]:stage===2?[2,3,4]:[3,4];
@@ -4112,6 +4208,19 @@
           b.warningPlan={volley:nextVolley,stage,center:laneCenter,offsets,gapIndex,shotSpeed,prismDrift,prismGapDrift,safeLaneStartY:laneCenter+startOffset,safeLaneY:laneCenter+endOffset};
           b.warning=stage===3?.84:stage===2?.92:1.0;
           b.attackClock=b.warning;
+        }else if(b.kind==='eclipseSovereign'){
+          const nextVolley=b.volley+1;
+          const gapIndex=(nextVolley*3+stage)%offsets.length;
+          const shotSpeed=stage===3?620:stage===2?545:470;
+          const eclipseDrift=(nextVolley%2===0?1:-1)*(stage===1?16:stage===2?22:28);
+          const eclipseGapDrift=eclipseDrift*(gapIndex-(offsets.length-1)/2)*.14;
+          const travelTime=Math.max(0,(W-115-(player.x-25))/shotSpeed);
+          const startOffset=offsets[gapIndex],endOffset=startOffset+eclipseGapDrift*travelTime+Math.sin(travelTime*5.4)*9;
+          const safeInset=36,minCenter=Math.max(safeInset-startOffset,safeInset-endOffset),maxCenter=Math.min(GROUND-safeInset-startOffset,GROUND-safeInset-endOffset);
+          const laneCenter=Math.max(minCenter,Math.min(maxCenter,center));
+          b.warningPlan={volley:nextVolley,stage,center:laneCenter,offsets,gapIndex,shotSpeed,eclipseDrift,eclipseGapDrift,safeLaneStartY:laneCenter+startOffset,safeLaneY:laneCenter+endOffset};
+          b.warning=stage===3?.88:stage===2?.96:1.05;
+          b.attackClock=b.warning;
         }else{
           b.volley++;
           const gapIndex=b.kind==='tempest'?(b.volley*2+1)%offsets.length:(b.kind==='staticChoir'?(b.volley*2+1):b.volley)%offsets.length;
@@ -4125,8 +4234,8 @@
       offsets.forEach((off,i)=>{
         if(i===gapIndex)return;
         const y=Math.max(28,Math.min(GROUND-22,center+off));
-        const shotColor=b.kind==='tempest'?'#79ddff':b.kind==='cinderRegent'?'#ffb16f':b.kind==='mirrorWarden'?'#a8dfff':b.kind==='prismWarden'?'#c9a8ff':b.kind==='final'?'#f2edff':b.kind==='last'?'#59e9ff':b.kind==='staticChoir'?'#9ceeff':b.kind==='redJudge'?'#ff3c55':b.kind==='paleArchitect'?'#e7e3f2':'#ff6d9b';
-        const shotSpeed=b.kind==='cinderRegent'||b.kind==='mirrorWarden'||b.kind==='prismWarden'?volleyPlan.shotSpeed:b.kind==='tempest'?(volleyStage===3?600:volleyStage===2?520:455):b.kind==='redJudge'?(volleyStage===3?590:volleyStage===2?510:430):b.kind==='paleArchitect'?(volleyStage===3?560:volleyStage===2?475:405):(volleyStage===3?520:volleyStage===2?440:365);
+        const shotColor=b.kind==='tempest'?'#79ddff':b.kind==='cinderRegent'?'#ffb16f':b.kind==='mirrorWarden'?'#a8dfff':b.kind==='prismWarden'?'#c9a8ff':b.kind==='eclipseSovereign'?'#ffe1bd':b.kind==='final'?'#f2edff':b.kind==='last'?'#59e9ff':b.kind==='staticChoir'?'#9ceeff':b.kind==='redJudge'?'#ff3c55':b.kind==='paleArchitect'?'#e7e3f2':'#ff6d9b';
+        const shotSpeed=b.kind==='cinderRegent'||b.kind==='mirrorWarden'||b.kind==='prismWarden'||b.kind==='eclipseSovereign'?volleyPlan.shotSpeed:b.kind==='tempest'?(volleyStage===3?600:volleyStage===2?520:455):b.kind==='redJudge'?(volleyStage===3?590:volleyStage===2?510:430):b.kind==='paleArchitect'?(volleyStage===3?560:volleyStage===2?475:405):(volleyStage===3?520:volleyStage===2?440:365);
         const tempestTravelTime=Math.max(.25,(W-115-(player.x+player.w*.5))/shotSpeed);
         // Tempest arcs retain their formation, but gently bend toward the player's predicted lane.
         // The former outward drift could make every bolt fan away from a grounded player.
@@ -4135,10 +4244,12 @@
         const cinderDrift=b.kind==='cinderRegent'?volleyPlan.cinderDrift:0;
         const mirrorDrift=b.kind==='mirrorWarden'?volleyPlan.mirrorDrift*(i-(offsets.length-1)/2)*.22:0;
         const prismDrift=b.kind==='prismWarden'?volleyPlan.prismDrift*(i-(offsets.length-1)/2)*.16:0;
-        const shotKind=b.kind==='tempest'?'tempestArc':b.kind==='cinderRegent'?'cinderArc':b.kind==='mirrorWarden'?'mirrorShard':b.kind==='prismWarden'?'prismArc':'standard';
-        EXPANSION.shots.push({x:W-115,y:y,baseY:y,age:0,w:b.kind==='tempest'?27:b.kind==='cinderRegent'||b.kind==='mirrorWarden'||b.kind==='prismWarden'?26:23,h:b.kind==='tempest'?23:b.kind==='cinderRegent'||b.kind==='mirrorWarden'||b.kind==='prismWarden'?22:20,speed:shotSpeed,vy:b.kind==='tempest'?tempestDrift:b.kind==='cinderRegent'?cinderDrift:b.kind==='mirrorWarden'?mirrorDrift:b.kind==='prismWarden'?prismDrift:b.kind==='paleArchitect'?(off>=0?48:-48):0,phase:0,color:shotColor,kind:shotKind});
+        const eclipseShardDrift=b.kind==='eclipseSovereign'?volleyPlan.eclipseDrift*(i-(offsets.length-1)/2)*.14:0;
+        const shotKind=b.kind==='tempest'?'tempestArc':b.kind==='cinderRegent'?'cinderArc':b.kind==='mirrorWarden'?'mirrorShard':b.kind==='prismWarden'?'prismArc':b.kind==='eclipseSovereign'?'eclipseShard':'standard';
+        const specialShard=b.kind==='cinderRegent'||b.kind==='mirrorWarden'||b.kind==='prismWarden'||b.kind==='eclipseSovereign';
+        EXPANSION.shots.push({x:W-115,y:y,baseY:y,age:0,w:b.kind==='tempest'?27:specialShard?28:23,h:b.kind==='tempest'?23:specialShard?24:20,speed:shotSpeed,vy:b.kind==='tempest'?tempestDrift:b.kind==='cinderRegent'?cinderDrift:b.kind==='mirrorWarden'?mirrorDrift:b.kind==='prismWarden'?prismDrift:b.kind==='eclipseSovereign'?eclipseShardDrift:b.kind==='paleArchitect'?(off>=0?48:-48):0,phase:0,color:shotColor,kind:shotKind});
       });
-      b.attackClock=b.kind==='tempest'?(volleyStage===3?.82:volleyStage===2?1.12:1.58):b.kind==='cinderRegent'?(volleyStage===3?.96:volleyStage===2?1.28:1.72):b.kind==='mirrorWarden'?(volleyStage===3?1.02:volleyStage===2?1.38:1.78):b.kind==='prismWarden'?(volleyStage===3?1.12:volleyStage===2?1.42:1.76):b.kind==='staticChoir'?(volleyStage===3?1.02:volleyStage===2?1.28:1.62):b.kind==='redJudge'?(volleyStage===3?.98:volleyStage===2?1.26:1.62):(volleyStage===3?1.18:volleyStage===2?1.55:2.0);
+      b.attackClock=b.kind==='eclipseSovereign'?(volleyStage===3?1.08:volleyStage===2?1.42:1.78):b.kind==='tempest'?(volleyStage===3?.82:volleyStage===2?1.12:1.58):b.kind==='cinderRegent'?(volleyStage===3?.96:volleyStage===2?1.28:1.72):b.kind==='mirrorWarden'?(volleyStage===3?1.02:volleyStage===2?1.38:1.78):b.kind==='prismWarden'?(volleyStage===3?1.12:volleyStage===2?1.42:1.76):b.kind==='staticChoir'?(volleyStage===3?1.02:volleyStage===2?1.28:1.62):b.kind==='redJudge'?(volleyStage===3?.98:volleyStage===2?1.26:1.62):(volleyStage===3?1.18:volleyStage===2?1.55:2.0);
       burst(W-115,b.timer%2?70:130,b.kind==='staticChoir'?'#9ceeff':b.kind==='redJudge'?'#ff3c55':b.kind==='paleArchitect'?'#e7e3f2':b.kind==='final'?'#f2edff':'#bd6bff',9);
     }
     if(b.kind==='last'||b.kind==='final'){
@@ -4151,18 +4262,19 @@
       if(!Number.isFinite(sh.baseY)){sh.baseY=sh.y;sh.age=0;}
       sh.age=(sh.age||0)+dt*slowFactor;
       sh.x-=sh.speed*dt*slowFactor;sh.phase+=dt*6*slowFactor;
-      sh.y=sh.baseY+(sh.vy||0)*sh.age+Math.sin(sh.phase)*(sh.kind==='cinderArc'?5:sh.kind==='mirrorShard'?6:sh.kind==='prismArc'?8:12);
-      const isTempestArc=sh.kind==='tempestArc',isMirrorShard=sh.kind==='mirrorShard',isPrismArc=sh.kind==='prismArc';
-      // Tempest's bright, thin lightning needs a forgiving contact envelope.
-      // The swept check also catches a bolt that crosses the player between frames.
-      const box=isTempestArc?{x:sh.x-6,y:sh.y-6,w:sh.w+12,h:sh.h+12}:isPrismArc?{x:sh.x-3,y:sh.y-3,w:sh.w+6,h:sh.h+6}:{x:sh.x,y:sh.y,w:sh.w,h:sh.h};
-      const projectileContact=rectHit(playerBox,box,isTempestArc||isMirrorShard||isPrismArc?0:3)||
-        ((isTempestArc||isMirrorShard||isPrismArc)&&sweptProjectileHit(playerBox,box,previousX-(isTempestArc?6:isPrismArc?3:0),previousY-(isTempestArc?6:isPrismArc?3:0),isTempestArc?6:isPrismArc?3:0));
+      sh.y=sh.baseY+(sh.vy||0)*sh.age+Math.sin(sh.phase)*(sh.kind==='cinderArc'?5:sh.kind==='mirrorShard'?6:sh.kind==='prismArc'?8:sh.kind==='eclipseShard'?7:12);
+      const isTempestArc=sh.kind==='tempestArc',isMirrorShard=sh.kind==='mirrorShard',isPrismArc=sh.kind==='prismArc',isEclipseShard=sh.kind==='eclipseShard';
+      const isTelemetryShot=isTelemetryShot||isEclipseShard;
+      // Late-game crystal and umbra shards use swept collision to avoid frame-rate tunnelling.
+      const projectilePadding=isTempestArc?6:isPrismArc||isEclipseShard?4:0;
+      const sweptSpecial=isTempestArc||isMirrorShard||isPrismArc||isEclipseShard;
+      const box=projectilePadding?{x:sh.x-projectilePadding,y:sh.y-projectilePadding,w:sh.w+projectilePadding*2,h:sh.h+projectilePadding*2}:{x:sh.x,y:sh.y,w:sh.w,h:sh.h};
+      const projectileContact=rectHit(playerBox,box,sweptSpecial?0:3)||(sweptSpecial&&sweptProjectileHit(playerBox,box,previousX-projectilePadding,previousY-projectilePadding,projectilePadding));
       if(EXPANSION.parryTimer>0&&Math.hypot(sh.x+sh.w/2-(player.x+player.w/2),sh.y+sh.h/2-(player.y+player.h/2))<118){
         EXPANSION.shots.splice(i,1);perfectParrySuccess(sh.x+sh.w/2,sh.y+sh.h/2,sh.color||'#ffe17a');continue;
       }
       if(projectileContact){
-        if(isTempestArc||isPrismArc){b.contacts=(b.contacts||0)+1;b.lastContact='CONTACT';b.lastContactTimer=1.4;}
+        if(isTelemetryShot){b.contacts=(b.contacts||0)+1;b.lastContact='CONTACT';b.lastContactTimer=1.4;}
         const protectedReason=EXPANSION.phaseTimer>0?'PHASE':
           EXPANSION.echoDashTimer>0?'ECHO DASH':EXPANSION.repriseTimer>0?'RIFT REPRISE':
           EXPANSION.glitchShieldTimer>0?'GLITCH SHIELD':EXPANSION.voidStepTimer>0?'VOID STEP':
@@ -4170,20 +4282,20 @@
           dashTimer>0?'SHADOW DASH':null;
         if(protectedReason){
           if(EXPANSION.reboundCharges>0)EXPANSION.reboundCharges=0;
-          if(isTempestArc||isPrismArc){b.protectedContacts=(b.protectedContacts||0)+1;b.lastContact=protectedReason;b.lastContactTimer=1.4;}
+          if(isTelemetryShot){b.protectedContacts=(b.protectedContacts||0)+1;b.lastContact=protectedReason;b.lastContactTimer=1.4;}
           awardScore(60);burst(sh.x,sh.y,sh.color,12);EXPANSION.shots.splice(i,1);continue;
         }
         if(shieldTimer>0){
           shieldTimer=0;
-          if(isTempestArc||isPrismArc){b.protectedContacts=(b.protectedContacts||0)+1;b.lastContact='SHIELD';b.lastContactTimer=1.4;}
+          if(isTelemetryShot){b.protectedContacts=(b.protectedContacts||0)+1;b.lastContact='SHIELD';b.lastContactTimer=1.4;}
           burst(sh.x,sh.y,'#ff526c',15);EXPANSION.shots.splice(i,1);continue;
         }
         if(landingGrace>0){
-          if(isTempestArc||isPrismArc){b.protectedContacts=(b.protectedContacts||0)+1;b.lastContact='LANDING GRACE';b.lastContactTimer=1.4;}
+          if(isTelemetryShot){b.protectedContacts=(b.protectedContacts||0)+1;b.lastContact='LANDING GRACE';b.lastContactTimer=1.4;}
           burst(sh.x,sh.y,'#d477ff',10);EXPANSION.shots.splice(i,1);continue;
         }
         expansionHit(sh.x,sh.y,sh.color);
-        if(isTempestArc||isPrismArc){
+        if(isTelemetryShot){
           if(state==='over'){
             b.damageContacts=(b.damageContacts||0)+1;
             b.lastContact='LETHAL HIT';
@@ -4197,7 +4309,7 @@
       }
       if(sh.x<-40)EXPANSION.shots.splice(i,1);
     }
-    b.x=W-190;b.y=b.kind==='tempest'?200+Math.sin(b.phase)*12:b.kind==='prismWarden'?88+Math.sin(b.phase*.85)*28:65+Math.sin(b.phase)*42;
+    b.x=W-190;b.y=b.kind==='tempest'?200+Math.sin(b.phase)*12:b.kind==='eclipseSovereign'?92+Math.sin(b.phase*.72)*25:b.kind==='prismWarden'?88+Math.sin(b.phase*.85)*28:65+Math.sin(b.phase)*42;
     if(b.timer<=0){
       EXPANSION.boss=null;EXPANSION.shots=[];EXPANSION.bossesDefeated++;
       awardScore(b.reward);bossClearMessage=b.name.toUpperCase()+' DEFEATED  +'+b.reward;bossClearTimer=4;
@@ -4208,6 +4320,7 @@
       if(b.kind==='cinderRegent')expansionAchievement('cinder-regent','CINDER REGENT');
       if(b.kind==='mirrorWarden')expansionAchievement('mirror-warden','MIRROR WARDEN');
        if(b.kind==='prismWarden')expansionAchievement('prism-warden','PRISM WARDEN');
+      if(b.kind==='eclipseSovereign')expansionAchievement('eclipse-sovereign','ECLIPSE SOVEREIGN');
       expansionAchievement('boss-breaker','BOSS BREAKER');
     }
   }
@@ -4316,7 +4429,8 @@
       {at:300000,key:'boss300Done',name:'THE TEMPEST ARCHON',duration:52,reward:18000,kind:'tempest'},
       {at:330000,key:'boss330Done',name:'THE CINDER REGENT',duration:56,reward:22000,kind:'cinderRegent'},
       {at:360000,key:'boss360Done',name:'THE MIRROR WARDEN',duration:60,reward:26000,kind:'mirrorWarden'},
-      {at:500000,key:'boss500Done',name:'THE PRISM WARDEN',duration:66,reward:42000,kind:'prismWarden'}
+      {at:500000,key:'boss500Done',name:'THE PRISM WARDEN',duration:66,reward:42000,kind:'prismWarden'},
+      {at:600000,key:'boss600Done',name:'THE ECLIPSE SOVEREIGN',duration:72,reward:55000,kind:'eclipseSovereign'}
     ];
     for(const b of nextBosses){
       if(score>=b.at&&!EXPANSION[b.key]&&!EXPANSION.boss&&!boss){
@@ -4752,7 +4866,7 @@
     if(EXPANSION.repriseTimer>0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.translate(player.x+player.w/2,player.y+player.h/2);ctx.rotate(elapsed*-.9);ctx.globalAlpha=.45+.3*Math.sin(elapsed*28);ctx.strokeStyle='#c4a7ff';ctx.shadowColor='#9a7cff';ctx.shadowBlur=16;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,39,28,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#8beaff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,49,19,Math.PI/3,0,Math.PI*1.45);ctx.stroke();ctx.restore();}
     if(EXPANSION.boss){
       const b=EXPANSION.boss;ctx.save();ctx.globalCompositeOperation='lighter';
-      const c=b.kind==='tempest'?'#79ddff':b.kind==='cinderRegent'?'#ffb16f':b.kind==='mirrorWarden'?'#a8dfff':b.kind==='prismWarden'?'#c9a8ff':b.kind==='final'?'#f4f0ff':b.kind==='last'?'#55eaff':b.kind==='staticChoir'?'#9ceeff':b.kind==='redJudge'?'#ff3c55':b.kind==='paleArchitect'?'#e7e3f2':'#d477ff';
+      const c=b.kind==='tempest'?'#79ddff':b.kind==='cinderRegent'?'#ffb16f':b.kind==='mirrorWarden'?'#a8dfff':b.kind==='prismWarden'?'#c9a8ff':b.kind==='eclipseSovereign'?'#ffe1bd':b.kind==='final'?'#f4f0ff':b.kind==='last'?'#55eaff':b.kind==='staticChoir'?'#9ceeff':b.kind==='redJudge'?'#ff3c55':b.kind==='paleArchitect'?'#e7e3f2':'#d477ff';
       ctx.shadowColor=c;ctx.shadowBlur=24;ctx.strokeStyle=c;ctx.lineWidth=4;
       ctx.beginPath();ctx.arc(b.x,b.y,55+Math.sin(b.phase)*5,0,Math.PI*2);ctx.stroke();
       ctx.fillStyle='#090611';ctx.beginPath();ctx.moveTo(b.x,b.y-50);ctx.lineTo(b.x+47,b.y-15);ctx.lineTo(b.x+39,b.y+39);ctx.lineTo(b.x,b.y+54);ctx.lineTo(b.x-39,b.y+39);ctx.lineTo(b.x-47,b.y-15);ctx.closePath();ctx.fill();ctx.stroke();
@@ -4831,12 +4945,40 @@
          ctx.beginPath();ctx.ellipse(0,0,116,73,-b.phase*.13,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
          ctx.restore();
        }
+       if(b.kind==='eclipseSovereign'){
+         ctx.save();ctx.translate(b.x,b.y);ctx.rotate(Math.sin(b.phase*.31)*.035);
+         ctx.globalCompositeOperation='screen';ctx.shadowColor='#ffcf9b';ctx.shadowBlur=24;
+         for(let ring=0;ring<3;ring++){
+           ctx.save();ctx.rotate(b.phase*(ring%2?.18:-.13)+ring*.58);
+           ctx.strokeStyle=ring===0?'rgba(255,225,188,.8)':ring===1?'rgba(163,205,255,.62)':'rgba(202,166,255,.48)';
+           ctx.lineWidth=ring===0?3:2;ctx.beginPath();ctx.ellipse(0,0,76+ring*24,29+ring*13,0,0,Math.PI*2);ctx.stroke();
+           for(let facet=0;facet<6;facet++){
+             const a=facet*Math.PI/3,fx=Math.cos(a)*(76+ring*24),fy=Math.sin(a)*(29+ring*13);
+             ctx.fillStyle=facet%2?'#b8d8ff':'#ffe1bd';ctx.beginPath();ctx.moveTo(fx,fy-5);ctx.lineTo(fx+5,fy);ctx.lineTo(fx,fy+5);ctx.lineTo(fx-5,fy);ctx.closePath();ctx.fill();
+           }
+           ctx.restore();
+         }
+         ctx.globalCompositeOperation='source-over';ctx.fillStyle='#05050e';ctx.strokeStyle='#ffe1bd';ctx.lineWidth=4;
+         ctx.beginPath();ctx.arc(0,0,43,0,Math.PI*2);ctx.fill();ctx.stroke();
+         ctx.globalCompositeOperation='screen';ctx.strokeStyle='#fff0d9';ctx.lineWidth=2;ctx.shadowBlur=19;
+         ctx.beginPath();ctx.arc(0,0,35,b.phase*.22,b.phase*.22+Math.PI*1.62);ctx.stroke();
+         ctx.globalCompositeOperation='source-over';ctx.fillStyle='#0b0915';ctx.strokeStyle='#d9c7ff';ctx.lineWidth=3;
+         ctx.beginPath();ctx.moveTo(-29,-22);ctx.lineTo(-45,-59);ctx.lineTo(-12,-39);ctx.lineTo(0,-72);ctx.lineTo(13,-39);ctx.lineTo(45,-59);ctx.lineTo(29,-22);ctx.closePath();ctx.fill();ctx.stroke();
+         ctx.fillStyle='#fff0cf';ctx.shadowColor='#ffe1bd';ctx.shadowBlur=13;ctx.fillRect(-17,-5,10,5);ctx.fillRect(7,-5,10,5);
+         for(let shard=0;shard<8;shard++){
+           const a=b.phase*(shard%2?-.28:.22)+shard*Math.PI/4,rx=105+Math.sin(b.phase+shard)*5,ry=61+Math.cos(b.phase*.8+shard)*4;
+           ctx.save();ctx.translate(Math.cos(a)*rx,Math.sin(a)*ry);ctx.rotate(a+b.phase*.22);
+           ctx.fillStyle=shard%2?'#b9d9ff':'#ffe1bd';ctx.globalAlpha=.72+.18*Math.sin(b.phase*2+shard);
+           ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.closePath();ctx.fill();ctx.restore();
+         }
+         ctx.restore();
+       }
        for(let k=0;k<3;k++){const a=b.phase*.5+k*Math.PI*2/3;const cx=b.x+Math.cos(a)*31,cy=b.y+Math.sin(a)*31;ctx.fillStyle=k<b.cores?'#ffe17a':'#4b3b55';ctx.beginPath();ctx.arc(cx,cy,8,0,Math.PI*2);ctx.fill();}
       ctx.globalAlpha=.45+.4*Math.sin(b.phase*4);ctx.fillStyle=c;ctx.fillRect(b.x-23,b.y-4,46,7);
       if(b.weaknessTimer>0){ctx.globalAlpha=.9;ctx.strokeStyle='#fff2a3';ctx.lineWidth=4;ctx.setLineDash([6,4]);ctx.beginPath();ctx.arc(b.x,b.y,68,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
       ctx.globalAlpha=1;ctx.restore();
     }
-    for(const sh of EXPANSION.shots){ctx.save();ctx.fillStyle=sh.color;ctx.shadowColor=sh.color;ctx.shadowBlur=sh.kind==='tempestArc'||sh.kind==='cinderArc'||sh.kind==='mirrorShard'||sh.kind==='prismArc'?20:13;
+    for(const sh of EXPANSION.shots){ctx.save();ctx.fillStyle=sh.color;ctx.shadowColor=sh.color;ctx.shadowBlur=sh.kind==='tempestArc'||sh.kind==='cinderArc'||sh.kind==='mirrorShard'||sh.kind==='prismArc'||sh.kind==='eclipseShard'?22:13;
       if(sh.kind==='tempestArc'){ctx.strokeStyle='#e6faff';ctx.lineWidth=3;ctx.lineJoin='miter';ctx.beginPath();ctx.moveTo(sh.x,sh.y+sh.h*.72);ctx.lineTo(sh.x+sh.w*.32,sh.y+sh.h*.28);ctx.lineTo(sh.x+sh.w*.48,sh.y+sh.h*.68);ctx.lineTo(sh.x+sh.w,sh.y+sh.h*.12);ctx.stroke();pixelRect(sh.x+sh.w*.42,sh.y+sh.h*.38,5,5,sh.color);}
       else if(sh.kind==='cinderArc'){ctx.translate(sh.x+sh.w/2,sh.y+sh.h/2);ctx.rotate(sh.phase*.45);ctx.fillStyle='#2b120f';ctx.beginPath();ctx.moveTo(-sh.w*.62,0);ctx.lineTo(-sh.w*.2,-sh.h*.55);ctx.lineTo(sh.w*.62,-sh.h*.22);ctx.lineTo(sh.w*.42,sh.h*.5);ctx.lineTo(-sh.w*.24,sh.h*.58);ctx.closePath();ctx.fill();ctx.strokeStyle='#ffd09a';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff0ca';ctx.fillRect(-2,-2,5,4);}
       else if(sh.kind==='mirrorShard'){
@@ -4851,12 +4993,19 @@
          ctx.beginPath();ctx.moveTo(0,-sh.h*.72);ctx.lineTo(sh.w*.58,-sh.h*.18);ctx.lineTo(sh.w*.42,sh.h*.54);ctx.lineTo(0,sh.h*.78);ctx.lineTo(-sh.w*.42,sh.h*.54);ctx.lineTo(-sh.w*.58,-sh.h*.18);ctx.closePath();ctx.fill();ctx.stroke();
          ctx.globalAlpha=.9;ctx.strokeStyle='#8deeff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-sh.h*.58);ctx.lineTo(0,sh.h*.58);ctx.moveTo(-sh.w*.34,-sh.h*.15);ctx.lineTo(sh.w*.34,sh.h*.15);ctx.stroke();
          ctx.fillStyle='#fff';ctx.fillRect(-2,-2,4,4);
+       }else if(sh.kind==='eclipseShard'){
+         ctx.translate(sh.x+sh.w/2,sh.y+sh.h/2);ctx.rotate(sh.phase*.3);
+         ctx.fillStyle='#090813';ctx.strokeStyle='#ffe1bd';ctx.lineWidth=2.2;
+         ctx.beginPath();ctx.moveTo(0,-sh.h*.8);ctx.lineTo(sh.w*.62,-sh.h*.12);ctx.lineTo(sh.w*.4,sh.h*.62);ctx.lineTo(-sh.w*.4,sh.h*.62);ctx.lineTo(-sh.w*.62,-sh.h*.12);ctx.closePath();ctx.fill();ctx.stroke();
+         ctx.globalCompositeOperation='screen';ctx.strokeStyle='#c1dfff';ctx.lineWidth=1.3;
+         ctx.beginPath();ctx.arc(0,0,sh.w*.28,Math.PI*.12,Math.PI*1.52);ctx.stroke();
+         ctx.fillStyle='#fff4df';ctx.fillRect(-2,-2,4,4);
        }else pixelRect(sh.x,sh.y,sh.w,sh.h,sh.color);ctx.restore();}
     for(const w of EXPANSION.echoWaves){ctx.save();ctx.globalAlpha=Math.max(0,w.life);ctx.strokeStyle='#d477ff';ctx.lineWidth=4;ctx.shadowColor='#d477ff';ctx.shadowBlur=16;ctx.beginPath();ctx.arc(w.x,w.y,18+(1.1-w.life)*35,0,Math.PI*2);ctx.stroke();ctx.restore();}
   }
   function countVisibleBossBolts(){
     let count=0;
-    for(const shot of EXPANSION.shots)if(shot.kind==='tempestArc'||shot.kind==='prismArc')count++;
+    for(const shot of EXPANSION.shots)if(shot.kind==='tempestArc'||shot.kind==='prismArc'||shot.kind==='eclipseShard')count++;
     return count;
   }
   function drawExpansionOverlay(){
@@ -4945,9 +5094,9 @@
       const activeBoss=EXPANSION.boss;
       ctx.textAlign='center';ctx.fillStyle='#ffe17a';ctx.font='bold 12px Consolas,monospace';
       ctx.fillText('CORES '+activeBoss.cores+'/3  '+(activeBoss.weaknessTimer>0?'WEAKNESS WINDOW — PRESS C':'WEAKNESS IN '+Math.max(0,activeBoss.weaknessClock).toFixed(1)+'s'),W/2,58);
-      if(UPGRADE.testScenario==='tempest-boss-showcase'||UPGRADE.testScenario==='prism-boss-showcase'){
+      if(UPGRADE.testScenario==='tempest-boss-showcase'||UPGRADE.testScenario==='prism-boss-showcase'||UPGRADE.testScenario==='eclipse-sovereign-showcase'){
         ctx.font='bold 10px Consolas,monospace';ctx.fillStyle='#bdeeff';ctx.textAlign='center';
-        ctx.fillText(activeBoss.kind==='prismWarden'?'PRISM WARDEN // DAMAGE ENABLED — CRYSTAL CONTACT IS LETHAL':'TEMPEST ARCHON // DAMAGE ENABLED — LIGHTNING CONTACT IS LETHAL',W/2,78);
+        ctx.fillText(activeBoss.kind==='prismWarden'?'PRISM WARDEN // DAMAGE ENABLED — CRYSTAL CONTACT IS LETHAL':activeBoss.kind==='eclipseSovereign'?'ECLIPSE SOVEREIGN // DAMAGE ENABLED — UMBRA SHARD CONTACT IS LETHAL':'TEMPEST ARCHON // DAMAGE ENABLED — LIGHTNING CONTACT IS LETHAL',W/2,78);
         ctx.font='bold 9px Consolas,monospace';ctx.fillStyle='#d7f4ff';
         const defense=landingGrace>0?'LANDING GRACE':shieldTimer>0?'SHIELD':player.flight>0?'FLIGHT':
           dashTimer>0?'SHADOW DASH':EXPANSION.phaseTimer>0?'PHASE':
@@ -4958,15 +5107,15 @@
         ctx.fillText('BLOCKED '+(activeBoss.protectedContacts||0)+' // DAMAGE '+(activeBoss.damageContacts||0)+' // DEFENCE '+defense+
           (activeBoss.lastContactTimer>0?' // LAST: '+activeBoss.lastContact:''),W/2,108);
       }
-      if((activeBoss.kind==='cinderRegent'||activeBoss.kind==='mirrorWarden'||activeBoss.kind==='prismWarden')&&activeBoss.warning>0&&activeBoss.warningPlan){
+      if((activeBoss.kind==='cinderRegent'||activeBoss.kind==='mirrorWarden'||activeBoss.kind==='prismWarden'||activeBoss.kind==='eclipseSovereign')&&activeBoss.warning>0&&activeBoss.warningPlan){
         const plan=activeBoss.warningPlan,x0=W-115,x1=Math.max(60,player.x-25);
         ctx.save();ctx.globalCompositeOperation='lighter';
-        ctx.fillStyle=activeBoss.kind==='prismWarden'?'rgba(174,145,255,.13)':activeBoss.kind==='mirrorWarden'?'rgba(126,202,255,.11)':'rgba(255,166,104,.10)';ctx.beginPath();
+        ctx.fillStyle=activeBoss.kind==='eclipseSovereign'?'rgba(255,222,177,.13)':activeBoss.kind==='prismWarden'?'rgba(174,145,255,.13)':activeBoss.kind==='mirrorWarden'?'rgba(126,202,255,.11)':'rgba(255,166,104,.10)';ctx.beginPath();
         ctx.moveTo(x0,plan.safeLaneStartY-27);ctx.lineTo(x1,plan.safeLaneY-27);ctx.lineTo(x1,plan.safeLaneY+27);ctx.lineTo(x0,plan.safeLaneStartY+27);ctx.closePath();ctx.fill();
-        ctx.globalAlpha=.9;ctx.strokeStyle=activeBoss.kind==='prismWarden'?'#c9a8ff':activeBoss.kind==='mirrorWarden'?'#a8dfff':'#ffd09a';ctx.lineWidth=2;ctx.setLineDash([8,7]);
+        ctx.globalAlpha=.9;ctx.strokeStyle=activeBoss.kind==='eclipseSovereign'?'#ffe1bd':activeBoss.kind==='prismWarden'?'#c9a8ff':activeBoss.kind==='mirrorWarden'?'#a8dfff':'#ffd09a';ctx.lineWidth=2;ctx.setLineDash([8,7]);
         ctx.beginPath();ctx.moveTo(x0,plan.safeLaneStartY);ctx.lineTo(x1,plan.safeLaneY);ctx.stroke();
         ctx.setLineDash([]);ctx.globalAlpha=.95;ctx.textAlign='center';ctx.font='bold 11px Consolas,monospace';ctx.fillStyle='#fff0d4';ctx.shadowColor='#ff9b5c';ctx.shadowBlur=12;
-        ctx.fillText((activeBoss.kind==='prismWarden'?'PRISM GAP // TRACE THE MOVING CRYSTAL SEAM':activeBoss.kind==='mirrorWarden'?'REFLECTION GAP // FOLLOW THE MOVING SEAM':'SAFE RIFT // ALIGN WITH THE ASH CURRENT')+'  '+activeBoss.warning.toFixed(1)+'s',W/2,84);ctx.restore();
+        ctx.fillText((activeBoss.kind==='eclipseSovereign'?'UMBRA GAP // FOLLOW THE MOVING LIGHT':activeBoss.kind==='prismWarden'?'PRISM GAP // TRACE THE MOVING CRYSTAL SEAM':activeBoss.kind==='mirrorWarden'?'REFLECTION GAP // FOLLOW THE MOVING SEAM':'SAFE RIFT // ALIGN WITH THE ASH CURRENT')+'  '+activeBoss.warning.toFixed(1)+'s',W/2,84);ctx.restore();
       }
     }
     const flowX=W/2-96,flowY=H-27;
