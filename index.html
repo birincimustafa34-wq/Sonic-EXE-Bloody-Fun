@@ -2946,29 +2946,137 @@
   ];
   const EXPANSION_NATIVE_RANDOM=Math.random.bind(Math);
   const EXPANSION_STORAGE_KEY='bloodyFlightExpansion_v1';
+  const EXPANSION_STORAGE_BACKUP_KEY=EXPANSION_STORAGE_KEY+'_backup';
+  const STORAGE_DIAGNOSTICS={readStatus:'unchecked',saveStatus:'not-written',probeStatus:'not-run',
+    saveAttempts:0,saveFallbacks:0,saveFailures:0,lastSaveBytes:0,lastError:'',recoveredFromBackup:false};
   let EXPANSION_STORE={achievements:[],codex:[],best:0,ghost:[]};
-  try{
-    const saved=JSON.parse(localStorage.getItem(EXPANSION_STORAGE_KEY)||'{}');
-    if(saved&&typeof saved==='object')EXPANSION_STORE=Object.assign(EXPANSION_STORE,saved);
-  }catch(_){}
+  function readExpansionProfile(key){
+    const raw=localStorage.getItem(key);
+    if(raw===null)return null;
+    const data=JSON.parse(raw);
+    if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('Invalid save profile');
+    return {raw,data};
+  }
+  let primaryProfile=null;
+  try{primaryProfile=readExpansionProfile(EXPANSION_STORAGE_KEY);}
+  catch(error){STORAGE_DIAGNOSTICS.lastError=error?.name||'StorageReadError';}
+  if(primaryProfile){
+    EXPANSION_STORE=Object.assign(EXPANSION_STORE,primaryProfile.data);
+    STORAGE_DIAGNOSTICS.readStatus='loaded';
+  }else{
+    let backupProfile=null;
+    try{backupProfile=readExpansionProfile(EXPANSION_STORAGE_BACKUP_KEY);}
+    catch(error){if(!STORAGE_DIAGNOSTICS.lastError)STORAGE_DIAGNOSTICS.lastError=error?.name||'BackupReadError';}
+    if(backupProfile){
+      EXPANSION_STORE=Object.assign(EXPANSION_STORE,backupProfile.data);
+      STORAGE_DIAGNOSTICS.readStatus='recovered-backup';
+      STORAGE_DIAGNOSTICS.recoveredFromBackup=true;
+    }else{
+      STORAGE_DIAGNOSTICS.readStatus=STORAGE_DIAGNOSTICS.lastError?'unavailable':'empty';
+    }
+  }
   if(!Array.isArray(EXPANSION_STORE.achievements))EXPANSION_STORE.achievements=[];
   if(!Array.isArray(EXPANSION_STORE.codex))EXPANSION_STORE.codex=[];
   if(!Array.isArray(EXPANSION_STORE.ghost))EXPANSION_STORE.ghost=[];
   if(!EXPANSION_STORE.stats||typeof EXPANSION_STORE.stats!=='object'||Array.isArray(EXPANSION_STORE.stats))EXPANSION_STORE.stats={};
   if(!Array.isArray(EXPANSION_STORE.endings))EXPANSION_STORE.endings=[];
   if(!EXPANSION_STORE.dailyChallenge||typeof EXPANSION_STORE.dailyChallenge!=='object'||Array.isArray(EXPANSION_STORE.dailyChallenge))EXPANSION_STORE.dailyChallenge=null;
-  EXPANSION_STORE.best=Number.isFinite(Number(EXPANSION_STORE.best))?Math.max(0,Math.floor(Number(EXPANSION_STORE.best))):0;
-  EXPANSION_STORE.achievements=[...new Set(EXPANSION_STORE.achievements.filter(value=>typeof value==='string'&&value.length<=80))];
-  EXPANSION_STORE.codex=[...new Set(EXPANSION_STORE.codex.filter(value=>typeof value==='string'&&value.length<=100))];
-  EXPANSION_STORE.endings=[...new Set(EXPANSION_STORE.endings.filter(value=>typeof value==='string'&&value.length<=80))];
+  EXPANSION_STORE.best=Number.isFinite(Number(EXPANSION_STORE.best))?Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Math.floor(Number(EXPANSION_STORE.best)))):0;
+  EXPANSION_STORE.achievements=[...new Set(EXPANSION_STORE.achievements.filter(value=>typeof value==='string'&&value.length<=80))].slice(-512);
+  EXPANSION_STORE.codex=[...new Set(EXPANSION_STORE.codex.filter(value=>typeof value==='string'&&value.length<=100))].slice(-512);
+  EXPANSION_STORE.endings=[...new Set(EXPANSION_STORE.endings.filter(value=>typeof value==='string'&&value.length<=80))].slice(-32);
   EXPANSION_STORE.ghost=EXPANSION_STORE.ghost.filter(sample=>Array.isArray(sample)&&sample.length>=2&&Number.isFinite(sample[0])&&Number.isFinite(sample[1])).slice(-1500);
-  for(const key of Object.keys(EXPANSION_STORE.stats)){
-    const value=Number(EXPANSION_STORE.stats[key]);
-    EXPANSION_STORE.stats[key]=Number.isFinite(value)&&value>=0?value:0;
+  const normalizedStats={};
+  for(const [key,rawValue] of Object.entries(EXPANSION_STORE.stats).slice(0,64)){
+    if(!/^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/.test(key))continue;
+    const value=Number(rawValue);
+    normalizedStats[key]=Number.isFinite(value)&&value>=0?Math.min(Number.MAX_SAFE_INTEGER,Math.floor(value)):0;
+  }
+  EXPANSION_STORE.stats=normalizedStats;
+  if(EXPANSION_STORE.dailyChallenge){
+    const daily=EXPANSION_STORE.dailyChallenge;
+    const validDaily=daily&&typeof daily.date==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(daily.date)&&
+      typeof daily.done==='boolean'&&['rings','kills','score','near'].includes(daily.id);
+    EXPANSION_STORE.dailyChallenge=validDaily?{date:daily.date,done:daily.done,id:daily.id}:null;
+  }
+  function downsampleGhostSamples(samples,limit=900){
+    if(!Array.isArray(samples)||samples.length<=limit)return Array.isArray(samples)?samples.slice():[];
+    if(limit<=1)return samples.length?[samples[samples.length-1]]:[];
+    const compact=[];
+    for(let i=0;i<limit;i++)compact.push(samples[Math.round(i*(samples.length-1)/(limit-1))]);
+    return compact;
   }
   function saveExpansionStore(){
-    if(UPGRADE.testMode)return;
-    try{localStorage.setItem(EXPANSION_STORAGE_KEY,JSON.stringify(EXPANSION_STORE));}catch(_){}
+    if(UPGRADE.testMode)return false;
+    STORAGE_DIAGNOSTICS.saveAttempts++;
+    let previousRaw=null,previousIsValid=false;
+    try{
+      previousRaw=localStorage.getItem(EXPANSION_STORAGE_KEY);
+      if(previousRaw){
+        const previous=JSON.parse(previousRaw);
+        previousIsValid=!!previous&&typeof previous==='object'&&!Array.isArray(previous);
+      }
+    }catch(error){STORAGE_DIAGNOSTICS.lastError=error?.name||'StorageReadError';}
+    const persist=(profile,status)=>{
+      let serialized='';
+      try{serialized=JSON.stringify(profile);}
+      catch(error){STORAGE_DIAGNOSTICS.lastError=error?.name||'SaveSerializeError';return false;}
+      STORAGE_DIAGNOSTICS.lastSaveBytes=serialized.length;
+      try{
+        localStorage.setItem(EXPANSION_STORAGE_KEY,serialized);
+        STORAGE_DIAGNOSTICS.saveStatus=status;
+        if(previousIsValid&&previousRaw!==serialized&&previousRaw.length<=180000){
+          try{localStorage.setItem(EXPANSION_STORAGE_BACKUP_KEY,previousRaw);}catch(_){}
+        }
+        return true;
+      }catch(error){
+        STORAGE_DIAGNOSTICS.lastError=error?.name||'StorageWriteError';
+        return false;
+      }
+    };
+    if(persist(EXPANSION_STORE,'saved'))return true;
+    let removedBackup=false;
+    try{
+      if(localStorage.getItem(EXPANSION_STORAGE_BACKUP_KEY)!==null){
+        localStorage.removeItem(EXPANSION_STORAGE_BACKUP_KEY);removedBackup=true;
+      }
+    }catch(_){}
+    if(removedBackup&&persist(EXPANSION_STORE,'saved-after-backup-prune')){
+      STORAGE_DIAGNOSTICS.saveFallbacks++;return true;
+    }
+    const compactGhost=downsampleGhostSamples(EXPANSION_STORE.ghost,900);
+    if(compactGhost.length<EXPANSION_STORE.ghost.length){
+      const compactProfile=Object.assign({},EXPANSION_STORE,{ghost:compactGhost});
+      if(persist(compactProfile,'saved-with-compact-ghost')){
+        EXPANSION_STORE.ghost=compactGhost;STORAGE_DIAGNOSTICS.saveFallbacks++;return true;
+      }
+    }
+    if(EXPANSION_STORE.ghost.length){
+      const profileWithoutGhost=Object.assign({},EXPANSION_STORE,{ghost:[]});
+      if(persist(profileWithoutGhost,'saved-without-ghost')){
+        EXPANSION_STORE.ghost=[];STORAGE_DIAGNOSTICS.saveFallbacks++;return true;
+      }
+    }
+    STORAGE_DIAGNOSTICS.saveFailures++;
+    STORAGE_DIAGNOSTICS.saveStatus='failed';
+    return false;
+  }
+  function probeLocalStorage(){
+    const probeKey=EXPANSION_STORAGE_KEY+'.probe';
+    let previous=null,hadPrevious=false,passed=false,probeError='';
+    try{
+      previous=localStorage.getItem(probeKey);hadPrevious=previous!==null;
+      const token='probe-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+      localStorage.setItem(probeKey,token);
+      passed=localStorage.getItem(probeKey)===token;
+    }catch(error){probeError=error?.name||'StorageProbeError';}
+    finally{
+      try{if(hadPrevious)localStorage.setItem(probeKey,previous);else localStorage.removeItem(probeKey);}
+      catch(error){passed=false;probeError=error?.name||'StorageCleanupError';}
+    }
+    STORAGE_DIAGNOSTICS.probeStatus=passed?'passed':'failed';
+    if(!passed&&probeError)STORAGE_DIAGNOSTICS.lastError=probeError;
+    return passed;
   }
   const EXPANSION={
     mode:'ENDLESS',dailySeed:0,rng:0,elapsed:0,spawnClock:7,hazardClock:12,pickupClock:18,
@@ -3659,6 +3767,9 @@
       audio:{contextState:audio?audio.state:'not-created',resumeAttempts:AUDIO_DIAGNOSTICS.resumeAttempts,resumeSuccesses:AUDIO_DIAGNOSTICS.resumeSuccesses,resumeFailures:AUDIO_DIAGNOSTICS.resumeFailures,sfxEvents:AUDIO_DIAGNOSTICS.events,synthFallbacks:AUDIO_DIAGNOSTICS.synthFallbacks,customPlays:AUDIO_DIAGNOSTICS.customPlays,customPlayFailures:AUDIO_DIAGNOSTICS.customPlayFailures,musicPlayFailures:AUDIO_DIAGNOSTICS.musicPlayFailures,configuredCustomSounds:Object.keys(customSfx),failedCustomSounds:Object.keys(customSfx).filter(name=>customSfx[name].failed),lastError:AUDIO_DIAGNOSTICS.lastError,sandbox:UPGRADE.testMode&&UPGRADE.testScenario==='audio-showcase'?{lastCue:audioTestCue,cuesPlayed:audioTestIndex,secondsUntilNextCue:Number(Math.max(0,audioTestTimer).toFixed(2))}:null},
       timeFracture:{active:EXPANSION.timeFractureTimer>0,secondsLeft:Number(EXPANSION.timeFractureTimer.toFixed(2)),scale:expansionTimeScale(),scaleChecks:expansionTimeScaleChecks()},
       bossProjectileTelemetry:{classifierValid:bossProjectileTelemetryChecks(),active:EXPANSION.shots.filter(sh=>isBossTelemetryProjectile(sh.kind)).length,trackedKinds:['tempestArc','mirrorShard','prismArc','eclipseShard']},
+      storage:{readStatus:STORAGE_DIAGNOSTICS.readStatus,saveStatus:STORAGE_DIAGNOSTICS.saveStatus,probeStatus:STORAGE_DIAGNOSTICS.probeStatus,
+        saveAttempts:STORAGE_DIAGNOSTICS.saveAttempts,saveFallbacks:STORAGE_DIAGNOSTICS.saveFallbacks,saveFailures:STORAGE_DIAGNOSTICS.saveFailures,
+        lastSaveBytes:STORAGE_DIAGNOSTICS.lastSaveBytes,recoveredFromBackup:STORAGE_DIAGNOSTICS.recoveredFromBackup,lastError:STORAGE_DIAGNOSTICS.lastError},
       frameTiming:{averageFrameMs:Number(FRAME_TIMING.averageMs.toFixed(2)),peakFrameMs:Number(FRAME_TIMING.peakMs.toFixed(2)),slowFramesOver20ms:FRAME_TIMING.slowFrames,measuredFrames:FRAME_TIMING.frames},
       fixedStepSimulation:{stepHz:60,stepSeconds:SIMULATION_STEP,lastFrameSteps:FRAME_TIMING.lastSimulationSteps,maxStepsPerFrame:MAX_SIMULATION_STEPS,maxFrameDeltaSeconds:MAX_FRAME_DELTA,accumulatorMs:Number((simulationAccumulator*1000).toFixed(2)),discardedTimeMs:Number(FRAME_TIMING.discardedSimulationMs.toFixed(2)),scheduleChecks:fixedStepTimingChecks()},
       particleBudget:{active:particles.length,maximum:MAX_PARTICLES,withinLimit:particles.length<=MAX_PARTICLES},
@@ -3706,8 +3817,11 @@
   }
   function buildTestingLabHtml(){
     const boss=EXPANSION.boss;
-    let storageReadable=true;
-    try{localStorage.getItem(EXPANSION_STORAGE_KEY);}catch(_){storageReadable=false;}
+    const storageProbe=probeLocalStorage();
+    const savePayloadValid=Array.isArray(EXPANSION_STORE.achievements)&&Array.isArray(EXPANSION_STORE.codex)&&
+      Array.isArray(EXPANSION_STORE.endings)&&Array.isArray(EXPANSION_STORE.ghost)&&EXPANSION_STORE.ghost.length<=1500&&
+      !!EXPANSION_STORE.stats&&typeof EXPANSION_STORE.stats==='object'&&!Array.isArray(EXPANSION_STORE.stats)&&
+      Object.keys(EXPANSION_STORE.stats).length<=64;
     const cooldowns=[
       ['Q · Phase Shift',EXPANSION.phaseCooldown],['E · Time Fracture',EXPANSION.timeFractureCooldown],
       ['C · Echo Dash',EXPANSION.echoDashCooldown],['V · Magnet Core',EXPANSION.magnetCooldown],
@@ -3901,13 +4015,14 @@
       ['Canvas renderer',!!ctx&&typeof drawPlayer==='function','Canvas '+W+'×'+H],
       ['Particle burst budget',Number.isInteger(MAX_PARTICLES)&&MAX_PARTICLES>=1000&&particles.length<=MAX_PARTICLES,particles.length+'/'+MAX_PARTICLES+' active particles'],
       ['Menu controls',!!(EXPANSION.menuButtons&&EXPANSION.menuButtons.skin&&EXPANSION.menuButtons.lab&&typeof EXPANSION.menuButtons.skin.onclick==='function'&&typeof EXPANSION.menuButtons.lab.onclick==='function'),'Skin and Test Lab buttons connected'],
-      ['Local storage read',storageReadable,'Save storage '+(storageReadable?'reachable':'blocked')]
+      ['Save profile integrity',savePayloadValid,'Profile arrays, statistics and ghost history are normalized and bounded'],
+      ['Local storage read/write',storageProbe,'Temporary probe '+(storageProbe?'passed':'failed')+' · '+STORAGE_DIAGNOSTICS.readStatus+' · last save '+STORAGE_DIAGNOSTICS.saveStatus]
     ];
     const passed=checks.filter(c=>c[1]).length;
     const rows=checks.map(c=>'<div style="display:flex;gap:9px;justify-content:space-between;padding:4px 2px;border-bottom:1px solid #321724"><span style="color:'+(c[1]?'#91e6a6':'#ff899b')+'">'+(c[1]?'PASS':'CHECK')+' · '+c[0]+'</span><span style="color:#bfaeb7;text-align:right">'+c[2]+'</span></div>').join('');
     const cooldownRows=cooldowns.map(c=>'<span style="display:inline-block;padding:4px 7px;margin:3px;background:#1b101c;border:1px solid #4d2941;border-radius:3px">'+c[0]+': '+Math.max(0,c[1]).toFixed(1)+'s</span>').join('');
     return '<b style="color:#ffe17a">TEST LAB // LIVE DIAGNOSTICS</b>'+
-      '<div style="margin:5px 0 8px;color:#b8a7b0">READ-ONLY SELF-CHECK · No score, save data or gameplay state is modified.</div>'+
+      '<div style="margin:5px 0 8px;color:#b8a7b0">SAFE SELF-CHECK · Temporary storage probe is restored/removed; profile and gameplay state stay unchanged.</div>'+
       '<div style="padding:7px;background:#120b14;border:1px solid #4d2941;margin-bottom:8px"><b style="color:'+(passed===checks.length?'#91e6a6':'#ffbd77')+'">SYSTEM CHECK: '+passed+'/'+checks.length+' PASS</b>'+
       '<div>State: '+state.toUpperCase()+' · Mode: '+EXPANSION.mode+' · Skin: '+UPGRADE.selectedSkin+'</div>'+
       '<div>Score: '+Math.floor(score)+' · Best: '+(EXPANSION_STORE.best||0)+' · Run time: '+Math.floor(elapsed)+'s</div>'+

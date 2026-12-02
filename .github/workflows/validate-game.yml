@@ -1,0 +1,34 @@
+name: Validate game source
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'config.js'
+      - 'scripts/**'
+      - '.github/workflows/validate-game.yml'
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'config.js'
+      - 'scripts/**'
+      - '.github/workflows/validate-game.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: JavaScript and persistence checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate game source
+        run: node scripts/validate-game.mjs

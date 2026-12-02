@@ -388,3 +388,13 @@ Replaced the single variable-delta update (which previously capped each frame at
 Test Lab now checks the fixed-step schedule boundaries and its live accumulator/step-budget invariants. The diagnostic report includes simulation frequency, current catch-up steps, maximum step budget, remainder and discarded time. The previous Diagnostic report check only serialized a tiny placeholder object; it now actually builds, parses and validates the complete live diagnostic report, so serialization regressions can no longer pass that check by accident.
 
 Static validation: inline JavaScript and config parsing passed; deterministic 60 / 30 / 15 / 10 FPS and 200 ms stall schedule samples passed; no direct self-referential const/let initializers were found; all 29 Test Lab scenario buttons still have registered handlers. Browser gameplay and device frame-time profiling remain outstanding because the TinyFish browser automation wallet remains below zero.
+
+## December 2026 — Save reliability and automated source validation
+
+- Persistent profile loading now validates the save object's shape and can recover from a previous known-good snapshot if the primary record is missing or malformed.
+- Save writes report their outcome instead of silently swallowing failures. On storage pressure, the writer first frees its optional backup, then retries with a uniformly downsampled ghost replay, and finally retries without the optional ghost replay so achievements, statistics, endings and best score remain prioritized.
+- Ghost replay history remains capped at 1,500 samples during normal operation. A degraded save keeps up to 900 evenly distributed samples, including both endpoints, so the replay still spans the run instead of retaining only one end.
+- Profile normalization bounds statistic keys and values, deduplicates collection lists, validates daily-challenge records, and preserves the existing bloodyFlightExpansion_v1 save key for compatibility.
+- The Test Lab now performs a temporary local-storage read/write round trip and restores or removes its probe key. Its JSON report exposes load recovery, save attempts, fallback count, failures, payload size, and the most recent storage error.
+- A GitHub Actions source-validation workflow parses every inline game script and config.js with Node.js. It also exercises the actual ghost-sample downsampler against capacity, endpoint, ordering and invalid-input cases.
+- These checks are automated source validation, not a substitute for live desktop/mobile gameplay and browser quota testing.
