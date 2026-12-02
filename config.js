@@ -30,7 +30,8 @@ window.BLOODY_FLIGHT_CONFIG = {
     glassWastes: "",
     staticCathedral: "",
     eclipseAbyss: "",
-    fractureCrown: ""
+    fractureCrown: "",
+    eclipseThrone: ""
   },
   images: {
     background: "assets/images/background.png",
@@ -58,7 +59,9 @@ window.BLOODY_FLIGHT_CONFIG = {
     bossMirror: "",
     bossJudge: "",
     bossArchitect: "",
-    bossPrism: ""
+    bossPrism: "",
+    biomeEclipseThrone: "",
+    bossEclipse: ""
   },
   colors: {
     ringOuter: "#760008",
