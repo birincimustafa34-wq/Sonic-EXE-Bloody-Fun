@@ -2935,8 +2935,33 @@
     {id:'riftSentinel',name:'Rift Sentinel',unlock:145000,color:'#65e9e1',w:88,h:94,points:980,kind:'sentinel'},
     {id:'tempestHerald',name:'Tempest Herald',unlock:170000,color:'#72dfff',w:106,h:84,points:1120,kind:'storm'},
     {id:'riftLancer',name:'Rift Lancer',unlock:195000,color:'#e4a0ff',w:98,h:82,points:1360,kind:'lancer'},
-    {id:'prismWeaver',name:'Prism Weaver',unlock:465000,color:'#c5a5ff',w:102,h:88,points:2550,kind:'weaver'}
+    {id:'prismWeaver',name:'Prism Weaver',unlock:465000,color:'#c5a5ff',w:102,h:88,points:2550,kind:'weaver'},
+    {id:'nullReaper',name:'Null Reaper',unlock:650000,color:'#d9c4ff',w:112,h:96,points:3600,kind:'reaper'}
   ];
+  const ENEMY_TELEGRAPH_PROFILES=Object.freeze({
+    lancer:Object.freeze({warning:.82,lunge:.44,holdGap:86,triggerGap:220}),
+    storm:Object.freeze({warning:.78,lunge:.56,holdGap:86,triggerGap:220}),
+    weaver:Object.freeze({warning:1.05,lunge:.72,holdGap:92,triggerGap:240}),
+    reaper:Object.freeze({warning:.92,lunge:.64,holdGap:94,triggerGap:230})
+  });
+  function enemyTelegraphHoldX(playerX,playerWidth,profile){
+    return playerX+playerWidth+(profile?.holdGap||86);
+  }
+  function initialEnemyAttackClock(kind,randomDelay,spawnX,holdX,travelRate,profiles){
+    const profile=profiles[kind];
+    if(!profile)return randomDelay;
+    const approachDistance=Math.max(0,spawnX-holdX-profile.triggerGap);
+    return approachDistance/Math.max(1,travelRate);
+  }
+  function enemyTelegraphProfileChecks(profiles){
+    const expected={lancer:[.82,.44,86,220],storm:[.78,.56,86,220],weaver:[1.05,.72,92,240],reaper:[.92,.64,94,230]};
+    return Object.entries(expected).every(([kind,values])=>{
+      const p=profiles[kind];
+      return !!p&&[p.warning,p.lunge,p.holdGap,p.triggerGap].every(Number.isFinite)&&
+        p.warning===values[0]&&p.lunge===values[1]&&p.holdGap===values[2]&&p.triggerGap===values[3]&&
+        p.warning>p.triggerGap/(360*1.16);
+    });
+  }
   const EXPANSION_HAZARDS = [
     {id:'laser',name:'Laser Grid',unlock:30000},
     {id:'collapse',name:'Collapsing Ground',unlock:45000},
@@ -3269,6 +3294,28 @@
        EXPANSION.gravityShiftClock=999;EXPANSION.collapseAnnounced=true;EXPANSION.nightmareAnnounced=true;ringBonusClock=999;scoreSigilClock=999;
        const d=EXPANSION_ENEMIES.find(item=>item.id==='prismWeaver');
        if(d){EXPANSION.enemies.push({id:d.id,name:d.name,color:d.color,w:d.w,h:d.h,points:d.points,kind:d.kind,x:W+185,y:GROUND-210,baseY:GROUND-210,phase:0,attack:1,attackClock:.65,attackWarning:0,attackLunge:0,attackTargetY:GROUND-210,weaveOriginY:GROUND-210,weaveNearMissAwarded:false,bounty:false,passed:false,hit:false});expansionRememberEntity(d.name);}
+     }else if(id==='null-reaper-showcase'){
+       score=650000;activeBiomeTier=biomeTierForScore(score);
+       bossIntroduced=true;secondBossIntroduced=true;thirdBossIntroduced=true;fourthBossIntroduced=true;
+       boss=null;bossProjectiles=[];EXPANSION.boss=null;EXPANSION.shots=[];EXPANSION.enemies=[];EXPANSION.hazards=[];EXPANSION.pickups=[];EXPANSION.echoWaves=[];
+       obstacles=[];rings=[];emeralds=[];shields=[];scoreSigils=[];particles=[];trail=[];worldDetails=[];embers=[];
+       spawnClock=999;ringClock=999;emeraldClock=999;shieldClock=999;
+       EXPANSION.spawnClock=999;EXPANSION.hazardClock=999;EXPANSION.pickupClock=999;EXPANSION.ghostAppearanceClock=999;EXPANSION.shadowPursuitClock=999;
+       UPGRADE.lastStandTimer=999;UPGRADE.eventClock=999;UPGRADE.starClock=999;UPGRADE.bloodMoonClock=999;UPGRADE.choiceClock=999;UPGRADE.choiceActive=false;
+       player.invuln=999;shieldTimer=0;landingGrace=0;player.x=132;player.y=GROUND-player.h;player.vy=0;player.jumps=0;player.flight=0;player.sliding=false;
+       EXPANSION.gravityShiftClock=999;EXPANSION.collapseAnnounced=true;EXPANSION.nightmareAnnounced=true;ringBonusClock=999;scoreSigilClock=999;
+       rainSchedule.forEach(event=>event.done=true);bloodRainSchedule.forEach(event=>event.done=true);stormSchedule.forEach(event=>event.done=true);
+       cinderfallSchedule.forEach(event=>event.done=true);voidAuroraSchedule.forEach(event=>event.done=true);fractureBloomSchedule.forEach(event=>event.done=true);starfallSchedule.forEach(event=>event.done=true);eclipseCoronaSchedule.forEach(event=>event.done=true);
+       rainTimer=0;rainBlend=0;rainDrops=[];rainWind=0;rainKind='normal';speed=BASE_MAX_SPEED;
+       const d=EXPANSION_ENEMIES.find(item=>item.id==='nullReaper');
+       if(d){
+         const profile=ENEMY_TELEGRAPH_PROFILES.reaper,holdX=enemyTelegraphHoldX(player.x,player.w,profile);
+         const attackClock=initialEnemyAttackClock('reaper',0,W+70,holdX,speed*1.12*1.16,ENEMY_TELEGRAPH_PROFILES);
+         EXPANSION.enemies.push({id:d.id,name:d.name,color:d.color,w:d.w,h:d.h,points:d.points,kind:d.kind,
+           x:W+70,y:GROUND-205,baseY:GROUND-205,phase:0,attack:1.2,attackClock,attackWarning:0,attackLunge:0,
+           attackTargetY:GROUND-205,reaperOriginY:GROUND-205,reaperNearMissAwarded:false,bounty:false,passed:false,hit:false});
+         expansionRememberEntity(d.name);
+       }
      }else if(id==='cinder-boss-showcase'){
       score=330000;activeBiomeTier=biomeTierForScore(score);bossIntroduced=true;secondBossIntroduced=true;thirdBossIntroduced=true;fourthBossIntroduced=true;boss=null;bossProjectiles=[];EXPANSION.boss=null;EXPANSION.shots=[];EXPANSION.enemies=[];EXPANSION.hazards=[];EXPANSION.pickups=[];EXPANSION.echoWaves=[];obstacles=[];rings=[];emeralds=[];shields=[];scoreSigils=[];particles=[];trail=[];spawnClock=999;ringClock=999;emeraldClock=999;shieldClock=999;EXPANSION.spawnClock=999;EXPANSION.hazardClock=999;EXPANSION.pickupClock=999;EXPANSION.ghostAppearanceClock=999;EXPANSION.shadowPursuitClock=999;UPGRADE.lastStandTimer=999;player.x=132;player.y=GROUND-player.h;player.vy=0;player.jumps=0;player.flight=0;player.sliding=false;startExpansionBoss('THE CINDER REGENT',56,22000,'cinderRegent');
     }else if(id==='mirror-boss-showcase'){
@@ -3777,6 +3824,7 @@
       ghostRecorder:{samples:EXPANSION.runSamples.length,capacity:1500,nextWriteIndex:EXPANSION.runSampleWriteIndex,chronologicalOnSave:true},
       riftContracts:{active:EXPANSION.contract?{id:EXPANSION.contract.id,title:EXPANSION.contract.title,progress:EXPANSION.contract.progress,target:EXPANSION.contract.target,secondsLeft:Number(EXPANSION.contract.remaining.toFixed(2))}:null,completedThisRun:EXPANSION.contractsCompleted,nextMilestone:RIFT_CONTRACT_MILESTONES[EXPANSION.contractMilestoneIndex]||null,pausedForBoss:!!(boss||EXPANSION.boss),cooldownSeconds:Number(EXPANSION.contractCooldown.toFixed(2))},
       combatMechanics:{flow:{charge:EXPANSION.flowCharge,activeSeconds:Number(EXPANSION.flowTimer.toFixed(2)),activations:EXPANSION.flowActivations},diveSlam:{active:diveSlam.active,cooldown:Number(diveSlam.cooldown.toFixed(2)),impacts:EXPANSION.diveSlamCount,objectsBroken:EXPANSION.diveSlamBreaks},perfectParry:{windowSeconds:Number(EXPANSION.parryTimer.toFixed(2)),attempts:EXPANSION.parryAttempts,successfulParries:EXPANSION.parryCount,misses:EXPANSION.parryMisses,cooldown:Number(UPGRADE.counterCooldown.toFixed(2))},riftSentinel:{active:EXPANSION.enemies.filter(e=>e.id==='riftSentinel').length,exposed:EXPANSION.enemies.filter(e=>e.id==='riftSentinel'&&(e.guardBrokenTimer||0)>0).length,guardLocks:EXPANSION.enemies.filter(e=>e.id==='riftSentinel'&&(e.guardHitLock||0)>0).length,staggered:EXPANSION.enemies.filter(e=>e.id==='riftSentinel'&&(e.guardStaggerTimer||0)>0).length,attackSerial:EXPANSION.attackSerial}},
+      eliteTelegraphs:{profilesValid:enemyTelegraphProfileChecks(ENEMY_TELEGRAPH_PROFILES),approachBudgetValid:eliteApproachValid,reaper:EXPANSION.enemies.filter(e=>e.id==='nullReaper').map(e=>({warningSeconds:Number(e.attackWarning.toFixed(2)),lungeSeconds:Number(e.attackLunge.toFixed(2)),approachSeconds:Number(e.attackClock.toFixed(2)),targetY:Math.round(e.attackTargetY),nearMissAwarded:!!e.reaperNearMissAwarded}))},
       highScorePixelGlitch:{currentPixelCount:highScoreGlitchPixelCount(),tiers:HIGH_SCORE_GLITCH_TIERS.map(tier=>({unlockScore:tier.score,pixels:tier.pixels})),nextTier:HIGH_SCORE_GLITCH_TIERS.find(tier=>score<tier.score)||null,opacity:'100% source-over',distribution:'screen-wide stratified grid',sandbox:UPGRADE.testMode&&UPGRADE.testScenario==='pixel-glitch-showcase'?{tier:glitchTestTier+1,score:HIGH_SCORE_GLITCH_TIERS[glitchTestTier].score,pixels:highScoreGlitchPixelCount(),secondsUntilNextTier:Number(Math.max(0,glitchTestTimer).toFixed(2))}:null},
       ringSystem:{
         lastFormation:lastRingFormation,availableFormations:RING_FORMATION_NAMES.slice(),
@@ -3878,6 +3926,14 @@
     const eclipseWarningValid=!boss||boss.kind!=='eclipseSovereign'||(Number.isFinite(boss.warning)&&boss.warning>=0&&(!boss.warningPlan||(Array.isArray(boss.warningPlan.offsets)&&boss.warningPlan.offsets.length===(boss.stage===1?5:boss.stage===2?7:9)&&Number.isInteger(boss.warningPlan.gapIndex)&&boss.warningPlan.gapIndex>=0&&boss.warningPlan.gapIndex<boss.warningPlan.offsets.length&&[boss.warningPlan.safeLaneY,boss.warningPlan.safeLaneStartY].every(Number.isFinite)&&boss.warningPlan.safeLaneY>=36&&boss.warningPlan.safeLaneY<=GROUND-36&&boss.warningPlan.safeLaneStartY>=36&&boss.warningPlan.safeLaneStartY<=GROUND-36)));
     const cinderWarningValid=!boss||boss.kind!=='cinderRegent'||(Number.isFinite(boss.warning)&&boss.warning>=0&&(!boss.warningPlan||(Array.isArray(boss.warningPlan.offsets)&&Number.isInteger(boss.warningPlan.gapIndex)&&boss.warningPlan.gapIndex>=0&&boss.warningPlan.gapIndex<boss.warningPlan.offsets.length&&Number.isFinite(boss.warningPlan.safeLaneY)&&boss.warningPlan.safeLaneY>=30&&boss.warningPlan.safeLaneY<=GROUND-30)));
     const lancerDataValid=EXPANSION.enemies.filter(e=>e.id==='riftLancer').every(e=>Number.isFinite(e.attackWarning)&&e.attackWarning>=0&&e.attackWarning<=.82&&Number.isFinite(e.attackLunge)&&e.attackLunge>=0&&e.attackLunge<=.44&&typeof e.lungeNearMissAwarded==='boolean');
+    const nullReaperEntities=EXPANSION.enemies.filter(e=>e.id==='nullReaper');
+    const nullReaperDataValid=nullReaperEntities.every(e=>[e.attackClock,e.attackWarning,e.attackLunge,e.attackTargetY,e.reaperOriginY].every(Number.isFinite)&&e.attackWarning>=0&&e.attackWarning<=ENEMY_TELEGRAPH_PROFILES.reaper.warning&&e.attackLunge>=0&&e.attackLunge<=ENEMY_TELEGRAPH_PROFILES.reaper.lunge&&typeof e.reaperNearMissAwarded==='boolean');
+    const nullReaperSandboxValid=!UPGRADE.testMode||UPGRADE.testScenario!=='null-reaper-showcase'||(nullReaperEntities.length===1&&UPGRADE.lastStandTimer>0&&EXPANSION.spawnClock>=999&&EXPANSION.hazardClock>=999&&EXPANSION.pickupClock>=999&&rainTimer===0&&rainDrops.length===0);
+    const eliteApproachSamples=[360,650,850].flatMap(baseSpeed=>Object.entries(ENEMY_TELEGRAPH_PROFILES).map(([kind,profile])=>{
+      const pressure=baseSpeed>=850?1.12:baseSpeed>=650?1.06:1,travelRate=baseSpeed*pressure*1.16;
+      return {kind,baseSpeed,warning:profile.warning,approachSeconds:profile.triggerGap/travelRate};
+    }));
+    const eliteApproachValid=enemyTelegraphProfileChecks(ENEMY_TELEGRAPH_PROFILES)&&eliteApproachSamples.every(sample=>sample.warning>sample.approachSeconds);
     const bonusRingSamples=RING_TEST_SPEEDS.map(value=>({speed:value,early:bonusRingDelayForSpeed(60000,value,false),late:bonusRingDelayForSpeed(80000,value,false)}));
     const bonusCadenceValid=bonusRingSamples.every(sample=>sample.early*sample.speed>=9150&&sample.early*sample.speed<=9250&&sample.late*sample.speed>=6350&&sample.late*sample.speed<=6450&&sample.early>sample.late);
     const bonusTransitSamples=RING_TEST_SPEEDS.map(value=>({speed:value,reserve:bonusRingTransitTimeForSpeed(value),travel:bonusRingTransitDistance()}));
@@ -3992,6 +4048,11 @@
       ['Prism Weaver catalog',EXPANSION_ENEMIES.some(d=>d.id==='prismWeaver'&&d.kind==='weaver'&&d.unlock===465000),'465K elite · 1.05s PRISM LOCK · 0.72s weave lunge'],
       ['Prism Weaver timing',EXPANSION.enemies.filter(e=>e.id==='prismWeaver').every(e=>[e.attackWarning,e.attackLunge,e.attackTargetY,e.weaveOriginY].every(Number.isFinite)&&e.attackWarning>=0&&e.attackWarning<=1.05&&e.attackLunge>=0&&e.attackLunge<=.72),'Bounded warning/lunge state · one PRISM WEAVE reward per attack'],
       ['Prism Weaver sandbox',!UPGRADE.testMode||UPGRADE.testScenario!=='prism-weaver-showcase'||(EXPANSION.enemies.some(e=>e.id==='prismWeaver')&&UPGRADE.lastStandTimer>0&&EXPANSION.spawnClock>=999),'Single isolated enemy · records disabled'],
+      ['Elite telegraph profiles',enemyTelegraphProfileChecks(ENEMY_TELEGRAPH_PROFILES),'Lancer / Tempest / Weaver / Reaper timings and hold gaps are valid'],
+      ['Elite first-attack approach',eliteApproachValid,'Approach is speed-aware · each warning outlasts the final distance to its hold point'],
+      ['Null Reaper catalog',EXPANSION_ENEMIES.some(d=>d.id==='nullReaper'&&d.kind==='reaper'&&d.unlock===650000),'650K elite · 112 × 96 · 3,600 defeat points'],
+      ['Null Reaper attack timing',nullReaperDataValid,'0.92s phase-lock warning · 0.64s curved phase shear'],
+      ['Null Reaper sandbox',nullReaperSandboxValid,'Single isolated, protected enemy · records and ambient spawns disabled'],
       ['Rift Lancer lunge timing',lancerDataValid,'0.82s readable lock · 0.44s committed lunge · one evade reward per attack'],
       ['Rift Lancer catalog',EXPANSION_ENEMIES.some(d=>d.id==='riftLancer'&&d.kind==='lancer'&&d.unlock===195000),'195K elite · lane lock warning · committed lunge'],
       ['Cinder Regent milestone',UPGRADE_BOSSES.some(b=>b[0]==='THE CINDER REGENT'&&b[1]===330000)&&TEST_BOSS_FLAGS.includes('boss330Done'),'330K boss · own projectile pattern and model'],
@@ -4002,7 +4063,7 @@
       ['Tempest Archon render position',!UPGRADE.testMode||UPGRADE.testScenario!=='tempest-boss-showcase'||(Number.isFinite(EXPANSION.boss?.x)&&Number.isFinite(EXPANSION.boss?.y)&&EXPANSION.boss.x>W*.65&&EXPANSION.boss.y>=0&&EXPANSION.boss.y<GROUND),'Visible boss anchor · upper-right arena'],
       ['Tempest lightning collision geometry',typeof sweptProjectileHit==='function'&&tempestProjectileDataValid,'Swept hit detection · '+EXPANSION.shots.filter(sh=>sh.kind==='tempestArc').length+' live bolts validated'],
       ['Tempest contact telemetry',tempestTelemetryValid,EXPANSION.boss?.kind==='tempest'?(EXPANSION.boss.contacts||0)+' contacts · '+(EXPANSION.boss.protectedContacts||0)+' blocked · '+(EXPANSION.boss.damageContacts||0)+' damage':'Counters ready for boss test'],
-      ['Enemy catalog IDs',new Set(EXPANSION_ENEMIES.map(d=>d.id)).size===EXPANSION_ENEMIES.length&&EXPANSION_ENEMIES.every(d=>['hover','dash','pull','swarm','mimic','serpent','blink','heavy','orbit','sentinel','storm','lancer','weaver'].includes(d.kind)),EXPANSION_ENEMIES.length+' unique definitions · all movement types supported'],
+      ['Enemy catalog IDs',new Set(EXPANSION_ENEMIES.map(d=>d.id)).size===EXPANSION_ENEMIES.length&&EXPANSION_ENEMIES.every(d=>['hover','dash','pull','swarm','mimic','serpent','blink','heavy','orbit','sentinel','storm','lancer','weaver','reaper'].includes(d.kind)),EXPANSION_ENEMIES.length+' unique definitions · all movement types supported'],
       ['Enemy capacity',EXPANSION.enemies.length<=5,EXPANSION.enemies.length+'/5 active'],
       ['Hazard capacity',EXPANSION.hazards.length<=3,EXPANSION.hazards.length+'/3 active'],
       ['Boss data',!boss||([boss.timer,boss.duration,boss.reward,boss.phase,boss.cores].every(Number.isFinite)&&boss.cores>=0&&boss.cores<=3),boss?boss.name+' · '+boss.cores+'/3 cores':'No active boss'],
@@ -4051,6 +4112,7 @@
         '<button type="button" data-sandbox="combat-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#183028;color:#bdffe6;border:1px solid #55a987;border-radius:3px">COMBAT MECHANICS TEST</button>'+ '<button type="button" data-sandbox="sentinel-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#123238;color:#bafcff;border:1px solid #4eabb0;border-radius:3px">RIFT SENTINEL TEST</button>'+
       '<button type="button" data-sandbox="lancer-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#2b1b35;color:#f0d9ff;border:1px solid #986db4;border-radius:3px">RIFT LANCER TEST</button>'+
       '<button type="button" data-sandbox="prism-weaver-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#211d3a;color:#ece3ff;border:1px solid #8978c5;border-radius:3px">PRISM WEAVER TEST</button>'+
+      '<button type="button" data-sandbox="null-reaper-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#251d39;color:#eee3ff;border:1px solid #9f8bcc;border-radius:3px">NULL REAPER TEST</button>'+
       '<button type="button" data-sandbox="cinder-boss-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#392114;color:#ffe2bd;border:1px solid #b77b4c;border-radius:3px">CINDER REGENT BOSS</button>'+
         '<button type="button" data-sandbox="weather-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#24142b;color:#f3e5ff;border:1px solid #86569b;border-radius:3px">RAIN TEST</button>'+
         '<button type="button" data-sandbox="blood-rain-showcase" style="font:700 10px Consolas,monospace;padding:7px 8px;background:#35101b;color:#ffdce2;border:1px solid #b53d52;border-radius:3px">BLOOD RAIN TEST</button>'+
@@ -4252,9 +4314,15 @@
     const d=unlocked[Math.floor(expansionRandom()*unlocked.length)];
     const y=GROUND-165-expansionRandom()*Math.max(20,GROUND-245);
     const bounty=expansionRandom()<.16;
+    const spawnX=W+70,movePressure=UPGRADE.bloodMoonTimer>0?1.16:score>=180000?1.12:score>=100000?1.06:1;
+    const moveFactor=d.kind==='dash'?1.48:d.kind==='heavy'?.88:d.kind==='sentinel'?.92:d.kind==='orbit'?.92:1.16;
+    const profile=ENEMY_TELEGRAPH_PROFILES[d.kind],holdX=enemyTelegraphHoldX(player.x,player.w,profile);
+    const randomAttackDelay=2.2+expansionRandom()*1.4;
+    const attackClock=initialEnemyAttackClock(d.kind,randomAttackDelay,spawnX,holdX,(speed/expansionTimeScale())*movePressure*moveFactor,ENEMY_TELEGRAPH_PROFILES);
     const e={id:d.id,name:d.name,color:d.color,w:d.w,h:d.h,points:d.points,kind:d.kind,
-      x:W+70,y:(d.kind==='heavy'||d.kind==='sentinel')?GROUND-d.h:y,baseY:(d.kind==='heavy'||d.kind==='sentinel')?GROUND-d.h:y,phase:expansionRandom()*6,
-      attack:1+expansionRandom()*1.5,attackClock:2.2+expansionRandom()*1.4,attackWarning:0,attackLunge:0,attackTargetY:y,lungeNearMissAwarded:false,bounty:bounty,passed:false,hit:false,guardBrokenTimer:0,guardHitLock:0,guardStaggerTimer:0,guardBreakSerial:0};
+      x:spawnX,y:(d.kind==='heavy'||d.kind==='sentinel')?GROUND-d.h:y,baseY:(d.kind==='heavy'||d.kind==='sentinel')?GROUND-d.h:y,phase:expansionRandom()*6,
+      attack:1+expansionRandom()*1.5,attackClock,attackWarning:0,attackLunge:0,attackTargetY:y,lungeNearMissAwarded:false,bounty:bounty,passed:false,hit:false,guardBrokenTimer:0,guardHitLock:0,guardStaggerTimer:0,guardBreakSerial:0,
+      weaveOriginY:y,weaveNearMissAwarded:false,reaperOriginY:y,reaperNearMissAwarded:false};
     EXPANSION.enemies.push(e);expansionRememberEntity(d.name);
   }
   function spawnExpansionHazard(){
@@ -4628,28 +4696,31 @@
         if(e.x<W+330)e.y+=(player.y+Math.cos(orbitPhase*1.7)*38-e.y)*Math.min(1,dt*timeScale*.2);
       }
       if(e.kind==='lancer'){
+        const telegraph=ENEMY_TELEGRAPH_PROFILES.lancer;
         e.attackWarning=Math.max(0,(e.attackWarning||0)-dt*timeScale);e.attackLunge=Math.max(0,(e.attackLunge||0)-dt*timeScale);
-        if(e.attackWarning>0&&e.attackWarning<=dt*timeScale){e.attackWarning=0;e.attackLunge=.44;e.lungeNearMissAwarded=false;burst(e.x+e.w*.28,e.y+e.h*.5,'#e4a0ff',20);}
-        if(e.attackWarning>0)e.y=e.baseY+Math.sin(e.phase*1.25)*13;
+        if(e.attackWarning>0&&e.attackWarning<=dt*timeScale){e.attackWarning=0;e.attackLunge=telegraph.lunge;e.lungeNearMissAwarded=false;burst(e.x+e.w*.28,e.y+e.h*.5,'#e4a0ff',20);}
+        if(e.attackWarning>0){e.x=Math.max(e.x,enemyTelegraphHoldX(player.x,player.w,telegraph));e.y=e.baseY+Math.sin(e.phase*1.25)*13;}
         else if(e.attackLunge>0){e.y+=(e.attackTargetY-e.y)*Math.min(1,dt*8);e.x-=speed*dt*.42;}
-        else{e.y=e.baseY+Math.sin(e.phase*1.15)*19;e.attackClock-=dt*timeScale;if(e.attackClock<=0&&e.x<W+430){e.attackTargetY=Math.max(34,Math.min(GROUND-e.h-8,player.y+player.h*.5-e.h*.5));e.attackWarning=.82;e.lungeNearMissAwarded=false;e.attackClock=2.65+expansionRandom()*.45;}}
+        else{e.y=e.baseY+Math.sin(e.phase*1.15)*19;e.attackClock-=dt*timeScale;if(e.attackClock<=0&&e.x<W+430){e.attackTargetY=Math.max(34,Math.min(GROUND-e.h-8,player.y+player.h*.5-e.h*.5));e.attackWarning=telegraph.warning;e.lungeNearMissAwarded=false;e.attackClock=2.65+expansionRandom()*.45;}}
       }
       if(e.kind==='storm'){
+        const telegraph=ENEMY_TELEGRAPH_PROFILES.storm;
         e.attackWarning=Math.max(0,(e.attackWarning||0)-dt*timeScale);e.attackLunge=Math.max(0,(e.attackLunge||0)-dt*timeScale);
-        if(e.attackWarning>0&&e.attackWarning<=dt*timeScale){e.attackWarning=0;e.attackLunge=.56;burst(e.x+e.w/2,e.y+e.h/2,'#79dfff',16);}
-        if(e.attackWarning>0)e.y+=(e.baseY+Math.sin(e.phase*1.6)*24-e.y)*Math.min(1,dt*.9);
+        if(e.attackWarning>0&&e.attackWarning<=dt*timeScale){e.attackWarning=0;e.attackLunge=telegraph.lunge;burst(e.x+e.w/2,e.y+e.h/2,'#79dfff',16);}
+        if(e.attackWarning>0){e.x=Math.max(e.x,enemyTelegraphHoldX(player.x,player.w,telegraph));e.y+=(e.baseY+Math.sin(e.phase*1.6)*24-e.y)*Math.min(1,dt*.9);}
         else if(e.attackLunge>0){e.y+=(e.attackTargetY-e.y)*Math.min(1,dt*5.8);e.x-=speed*dt*.62;}
-        else{e.y=e.baseY+Math.sin(e.phase*1.4)*28;e.attackClock-=dt*timeScale;if(e.attackClock<=0&&e.x<W+400){e.attackTargetY=Math.max(34,Math.min(GROUND-e.h-8,player.y+player.h*.5-e.h*.48));e.attackWarning=.78;e.attackClock=3.25+expansionRandom()*.55;}}
+        else{e.y=e.baseY+Math.sin(e.phase*1.4)*28;e.attackClock-=dt*timeScale;if(e.attackClock<=0&&e.x<W+400){e.attackTargetY=Math.max(34,Math.min(GROUND-e.h-8,player.y+player.h*.5-e.h*.48));e.attackWarning=telegraph.warning;e.attackClock=3.25+expansionRandom()*.55;}}
       }
       if(e.kind==='weaver'){
+        const telegraph=ENEMY_TELEGRAPH_PROFILES.weaver;
         e.attackWarning=Math.max(0,(e.attackWarning||0)-dt*timeScale);e.attackLunge=Math.max(0,(e.attackLunge||0)-dt*timeScale);
         if(e.attackWarning>0&&e.attackWarning<=dt*timeScale){
-          e.attackWarning=0;e.attackLunge=.72;e.weaveOriginY=Number.isFinite(e.weaveOriginY)?e.weaveOriginY:e.y;e.weaveNearMissAwarded=false;
+          e.attackWarning=0;e.attackLunge=telegraph.lunge;e.weaveOriginY=Number.isFinite(e.weaveOriginY)?e.weaveOriginY:e.y;e.weaveNearMissAwarded=false;
           burst(e.x+e.w/2,e.y+e.h/2,'#c5a5ff',22);sfx('shield');
         }
-        if(e.attackWarning>0)e.y=e.baseY+Math.sin(e.phase*1.6)*11;
+        if(e.attackWarning>0){e.x=Math.max(e.x,enemyTelegraphHoldX(player.x,player.w,telegraph));e.y=e.baseY+Math.sin(e.phase*1.6)*11;}
         else if(e.attackLunge>0){
-          const progress=Math.max(0,Math.min(1,1-e.attackLunge/.72));
+          const progress=Math.max(0,Math.min(1,1-e.attackLunge/telegraph.lunge));
           const weave=Math.sin(progress*Math.PI*2)*21;
           e.y=e.weaveOriginY+(e.attackTargetY-e.weaveOriginY)*progress+weave;
           e.x-=speed*dt*.34;
@@ -4658,7 +4729,31 @@
           if(e.attackClock<=0&&e.x<W+430){
             e.weaveOriginY=e.y;
             e.attackTargetY=Math.max(36,Math.min(GROUND-e.h-10,player.y+player.h*.5-e.h*.5));
-            e.attackWarning=1.05;e.weaveNearMissAwarded=false;e.attackClock=3.15+expansionRandom()*.4;
+            e.attackWarning=telegraph.warning;e.weaveNearMissAwarded=false;e.attackClock=3.15+expansionRandom()*.4;
+          }
+        }
+      }
+      if(e.kind==='reaper'){
+        const telegraph=ENEMY_TELEGRAPH_PROFILES.reaper;
+        e.attackWarning=Math.max(0,(e.attackWarning||0)-dt*timeScale);e.attackLunge=Math.max(0,(e.attackLunge||0)-dt*timeScale);
+        if(e.attackWarning>0&&e.attackWarning<=dt*timeScale){
+          e.attackWarning=0;e.attackLunge=telegraph.lunge;e.reaperOriginY=Number.isFinite(e.reaperOriginY)?e.reaperOriginY:e.y;
+          e.reaperNearMissAwarded=false;burst(e.x+e.w/2,e.y+e.h/2,'#d9c4ff',26);sfx('shield');
+        }
+        if(e.attackWarning>0){
+          e.x=Math.max(e.x,enemyTelegraphHoldX(player.x,player.w,telegraph));
+          e.y=e.reaperOriginY+Math.sin(e.phase*1.35)*8;
+        }else if(e.attackLunge>0){
+          const progress=Math.max(0,Math.min(1,1-e.attackLunge/telegraph.lunge));
+          const sweep=Math.sin(progress*Math.PI*2)*28,lift=Math.sin(progress*Math.PI)*12;
+          e.y=e.reaperOriginY+(e.attackTargetY-e.reaperOriginY)*progress+sweep-lift;
+          e.x-=speed*dt*.28;
+        }else{
+          e.y=e.baseY+Math.sin(e.phase*1.25)*25;e.attackClock-=dt*timeScale;
+          if(e.attackClock<=0&&e.x<W+430){
+            e.reaperOriginY=e.y;
+            e.attackTargetY=Math.max(36,Math.min(GROUND-e.h-10,player.y+player.h*.5-e.h*.5));
+            e.attackWarning=telegraph.warning;e.reaperNearMissAwarded=false;e.attackClock=3.4+expansionRandom()*.45;
           }
         }
       }
@@ -4682,6 +4777,16 @@
           EXPANSION.nearMisses++;EXPANSION.perfectStreak++;
           EXPANSION.combatToast='PRISM WEAVE';EXPANSION.combatToastTimer=1.2;
           burst(e.x+e.w*.48,e.y+e.h*.5,'#d6baff',18);sfx('ring');
+        }
+      }
+      if(e.kind==='reaper'&&e.attackLunge>0&&!e.reaperNearMissAwarded){
+        const horizontalOverlap=playerBox.x<box.x+box.w&&playerBox.x+playerBox.w>box.x;
+        const verticalGap=Math.max(box.y-(playerBox.y+playerBox.h),playerBox.y-(box.y+box.h));
+        if(horizontalOverlap&&verticalGap>0&&verticalGap<=72){
+          e.reaperNearMissAwarded=true;awardScore(210);chargeFlow(14);
+          EXPANSION.nearMisses++;EXPANSION.perfectStreak++;
+          EXPANSION.combatToast='NULL SLIP';EXPANSION.combatToastTimer=1.2;
+          burst(e.x+e.w*.48,e.y+e.h*.5,'#d9c4ff',20);sfx('ring');
         }
       }
       if(rectHit(playerBox,box,4)){
@@ -4908,7 +5013,28 @@
            ctx.beginPath();ctx.moveTo(x+e.w*.2,y+e.h*.25);ctx.lineTo(x-15,y+e.h*.54);ctx.lineTo(x+e.w*.22,y+e.h*.78);
            ctx.moveTo(x+e.w*.78,y+e.h*.25);ctx.lineTo(x+e.w+15,y+e.h*.54);ctx.lineTo(x+e.w*.78,y+e.h*.78);ctx.stroke();ctx.restore();
          }
-       }else if(e.id==='batSwarm'){for(let k=0;k<7;k++)drawUpgradeBat(x+13+k*11,y+24+Math.sin(e.phase*2+k)*9,.48,c,e.phase+k,.9);}
+       }else if(e.id==='nullReaper'){
+        const cx=x+e.w*.54,hoodY=y+7,phase=e.phase*.7,charge=e.attackWarning>0?1:e.attackLunge>0?1.35:.55+.2*Math.sin(e.phase*3);
+        ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+        ctx.globalCompositeOperation='lighter';ctx.shadowColor='#d9c4ff';ctx.shadowBlur=22*charge;
+        ctx.strokeStyle='rgba(217,196,255,.58)';ctx.lineWidth=3;
+        ctx.beginPath();ctx.ellipse(cx,y+e.h*.55,e.w*.57,e.h*.46,Math.sin(phase)*.06,0,Math.PI*2);ctx.stroke();
+        ctx.globalCompositeOperation='source-over';ctx.fillStyle='#080711';ctx.strokeStyle='#9f8bcc';ctx.lineWidth=3;
+        ctx.beginPath();ctx.moveTo(cx-27,hoodY+18);ctx.lineTo(cx-18,hoodY-3);ctx.lineTo(cx,hoodY-12);ctx.lineTo(cx+21,hoodY-1);ctx.lineTo(cx+30,y+e.h*.23);ctx.lineTo(cx+23,y+e.h-8);ctx.lineTo(cx-24,y+e.h-5);ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.fillStyle='#d9c4ff';ctx.shadowColor='#d9c4ff';ctx.shadowBlur=13;ctx.fillRect(cx-15,y+34,9,5);ctx.fillRect(cx+8,y+34,9,5);
+        ctx.fillStyle='#ff315d';ctx.fillRect(cx-12,y+35,4,3);ctx.fillRect(cx+11,y+35,4,3);
+        ctx.strokeStyle='#d9c4ff';ctx.lineWidth=5;ctx.shadowBlur=18;
+        ctx.beginPath();ctx.moveTo(x+e.w*.77,y+e.h*.76);ctx.quadraticCurveTo(x+e.w+34,y+e.h*.18,x+e.w+6,y-8);ctx.stroke();
+        ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+e.w+6,y-8);ctx.lineTo(x+e.w+25,y+12);ctx.moveTo(x+e.w+6,y-8);ctx.lineTo(x+e.w-9,y+13);ctx.stroke();
+        if(e.attackWarning>0){
+          ctx.globalAlpha=.8+.18*Math.sin(e.phase*18);ctx.setLineDash([7,6]);ctx.lineWidth=2;ctx.strokeStyle='#e9ddff';
+          ctx.beginPath();ctx.moveTo(cx,y+e.h*.55);ctx.lineTo(player.x+player.w/2,e.attackTargetY+e.h/2);ctx.stroke();ctx.setLineDash([]);
+          ctx.font='bold 9px Consolas,monospace';ctx.fillStyle='#f4edff';ctx.fillText('NULL LOCK',x+7,y-8);
+        }else if(e.attackLunge>0){
+          ctx.globalAlpha=.68;ctx.strokeStyle='#e4d5ff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,y+e.h*.5,58+Math.sin(e.phase*5)*5,-.75,1.12);ctx.stroke();
+        }
+        ctx.restore();
+      }else if(e.id==='batSwarm'){for(let k=0;k<7;k++)drawUpgradeBat(x+13+k*11,y+24+Math.sin(e.phase*2+k)*9,.48,c,e.phase+k,.9);}
       else if(e.id==='shadowBat'){drawUpgradeBat(x+e.w/2,y+e.h/2,1.15,'#09040f',e.phase,.96);ctx.fillStyle='#a56cff';ctx.fillRect(x+26,y+19,5,3);ctx.fillRect(x+39,y+19,5,3);}
       else if(e.id==='alphaBat'){drawUpgradeBat(x+e.w/2,y+e.h/2,1.8,'#190511',e.phase,1);ctx.fillStyle='#ff315d';ctx.fillRect(x+40,y+24,7,4);ctx.fillRect(x+58,y+24,7,4);}
       else if(e.id==='phantomBats'){for(let k=0;k<4;k++)drawUpgradeBat(x+18+k*19,y+26+Math.sin(e.phase+k)*14,.72,'#9adfff',e.phase+k,.38);}
@@ -5198,6 +5324,14 @@
         ctx.fillStyle='#bdffe6';ctx.fillText('SPACE JUMP → J PERFECT PARRY → ↓ DIVE SLAM → Z FLOW',18,82);
         ctx.fillStyle='#d8c8e8';ctx.fillText('FLOW '+Math.round(EXPANSION.flowCharge)+'% / BURSTS '+EXPANSION.flowActivations+' · PARRY '+EXPANSION.parryCount+'/'+EXPANSION.parryAttempts+' · SLAM '+EXPANSION.diveSlamCount+' · BREAK '+EXPANSION.diveSlamBreaks,18,97);
       }
+    }
+    if(UPGRADE.testMode&&UPGRADE.testScenario==='null-reaper-showcase'){
+      const reaper=EXPANSION.enemies.find(e=>e.id==='nullReaper');
+      ctx.save();ctx.textAlign='left';ctx.font='bold 11px Consolas,monospace';ctx.fillStyle='#eee3ff';
+      ctx.fillText('NULL REAPER LAB // PHASE SHEAR 650K',18,82);
+      ctx.fillStyle='#d8c8e8';
+      ctx.fillText(reaper?'LOCK '+reaper.attackWarning.toFixed(2)+'s · LUNGE '+reaper.attackLunge.toFixed(2)+'s · NULL SLIP '+(reaper.reaperNearMissAwarded?'AWARDED':'READY'):'Waiting for isolated entity',18,97);
+      ctx.restore();
     }
     if(UPGRADE.synergyToastTimer>0){
       ctx.globalAlpha=Math.min(1,UPGRADE.synergyToastTimer);
