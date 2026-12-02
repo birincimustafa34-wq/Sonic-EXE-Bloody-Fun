@@ -3606,6 +3606,21 @@
 
 
   function legacyBossEncounterActive(){return !!boss;}
+  function isBossTelemetryProjectile(kind){
+    return kind==='tempestArc'||kind==='mirrorShard'||kind==='prismArc'||kind==='eclipseShard';
+  }
+  function bossProjectileTelemetryChecks(){
+    const expected=['tempestArc','mirrorShard','prismArc','eclipseShard'];
+    const excluded=['standard','cinderArc','legacy','unknown',''];
+    return expected.every(isBossTelemetryProjectile)&&excluded.every(kind=>!isBossTelemetryProjectile(kind));
+  }
+  function expansionTimeScale(timer=EXPANSION.timeFractureTimer){
+    return timer>0?.58:1;
+  }
+  function expansionTimeScaleChecks(){
+    return [[-1,1],[0,1],[.001,.58],[3.2,.58]].every(([timer,expected])=>expansionTimeScale(timer)===expected);
+  }
+
   function buildDiagnosticReport(){
     const boss=EXPANSION.boss;
     return JSON.stringify({
@@ -3627,6 +3642,8 @@
         voidAuroraWindows:voidAuroraSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),fractureBloomWindows:fractureBloomSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),starfallWindows:starfallSchedule.map(event=>({range:[event.min,event.max],triggerAt:Math.round(event.threshold),completed:event.done})),
         lightning:{warningSeconds:Number(stormStrikeWarning.toFixed(2)),activeSeconds:Number(stormStrikeActive.toFixed(2)),strikes:stormStrikeCount,hits:stormStrikeHits,blocked:stormStrikeBlocked,firstWarningLaneX:stormPreviewFirstStrikeX}}},
       audio:{contextState:audio?audio.state:'not-created',resumeAttempts:AUDIO_DIAGNOSTICS.resumeAttempts,resumeSuccesses:AUDIO_DIAGNOSTICS.resumeSuccesses,resumeFailures:AUDIO_DIAGNOSTICS.resumeFailures,sfxEvents:AUDIO_DIAGNOSTICS.events,synthFallbacks:AUDIO_DIAGNOSTICS.synthFallbacks,customPlays:AUDIO_DIAGNOSTICS.customPlays,customPlayFailures:AUDIO_DIAGNOSTICS.customPlayFailures,musicPlayFailures:AUDIO_DIAGNOSTICS.musicPlayFailures,configuredCustomSounds:Object.keys(customSfx),failedCustomSounds:Object.keys(customSfx).filter(name=>customSfx[name].failed),lastError:AUDIO_DIAGNOSTICS.lastError,sandbox:UPGRADE.testMode&&UPGRADE.testScenario==='audio-showcase'?{lastCue:audioTestCue,cuesPlayed:audioTestIndex,secondsUntilNextCue:Number(Math.max(0,audioTestTimer).toFixed(2))}:null},
+      timeFracture:{active:EXPANSION.timeFractureTimer>0,secondsLeft:Number(EXPANSION.timeFractureTimer.toFixed(2)),scale:expansionTimeScale(),scaleChecks:expansionTimeScaleChecks()},
+      bossProjectileTelemetry:{classifierValid:bossProjectileTelemetryChecks(),active:EXPANSION.shots.filter(sh=>isBossTelemetryProjectile(sh.kind)).length,trackedKinds:['tempestArc','mirrorShard','prismArc','eclipseShard']},
       frameTiming:{averageFrameMs:Number(FRAME_TIMING.averageMs.toFixed(2)),peakFrameMs:Number(FRAME_TIMING.peakMs.toFixed(2)),slowFramesOver20ms:FRAME_TIMING.slowFrames,measuredFrames:FRAME_TIMING.frames},
       particleBudget:{active:particles.length,maximum:MAX_PARTICLES,withinLimit:particles.length<=MAX_PARTICLES},
       riftReprise:{activeSeconds:Number(EXPANSION.repriseTimer.toFixed(2)),cooldownSeconds:Number(EXPANSION.repriseCooldown.toFixed(2)),historySamples:EXPANSION.positionHistory.length},
@@ -3756,6 +3773,8 @@
       BASE_MAX_SPEED>=INITIAL_SPEED&&OVERDRIVE_MAX_SPEED>=BASE_MAX_SPEED&&SPEED_RAMP>=0;
     const customPlayerSettingValid=typeof CONFIG.usePlayerImage==='boolean'&&(!USE_PLAYER_IMAGE||typeof CONFIG.images.player==='string'&&CONFIG.images.player.length>0);
     const dailySeedValid=state!=='running'||EXPANSION.mode!=='DAILY SEED'||(EXPANSION.dailySeed===expansionSeedForToday()&&EXPANSION.rng!==0);
+    const timeFractureScaleValid=expansionTimeScaleChecks()&&[.58,1].includes(expansionTimeScale())&&Number.isFinite(EXPANSION.timeFractureTimer)&&EXPANSION.timeFractureTimer>=0;
+    const bossProjectileTelemetryValid=bossProjectileTelemetryChecks()&&EXPANSION.shots.every(sh=>typeof sh.kind==='string');
     const ghostBufferValid=EXPANSION.runSamples.length<=1500&&Number.isInteger(EXPANSION.runSampleWriteIndex)&&EXPANSION.runSampleWriteIndex>=0&&EXPANSION.runSampleWriteIndex<1500&&(EXPANSION.runSamples.length<1500?EXPANSION.runSampleWriteIndex===0:true);
     const checks=[
       ['Ghost sample ring buffer',ghostBufferValid,EXPANSION.runSamples.length+'/1500 samples · next write '+EXPANSION.runSampleWriteIndex],
@@ -3781,6 +3800,8 @@
       ['Rift Reprise cooldown',Number.isFinite(EXPANSION.repriseCooldown)&&EXPANSION.repriseCooldown>=0&&EXPANSION.repriseCooldown<=23,'Cooldown '+EXPANSION.repriseCooldown.toFixed(1)+'s · 0.58s protection'],
       ['Rift Contract state',contractStateValid,EXPANSION.contract?EXPANSION.contract.title+' · '+EXPANSION.contract.progress+'/'+EXPANSION.contract.target+' · '+EXPANSION.contract.remaining.toFixed(1)+'s':EXPANSION.contractsCompleted+' completed this run'],
       ['Rift Contract sandbox',contractScenarioValid,UPGRADE.testScenario==='contract-showcase'?'Ring Harvest objective loaded':'Ready for isolated contract preview'],
+      ['Time Fracture clock scaling',timeFractureScaleValid,'0.58x enemy AI / warning / hazard clocks · world travel is not double-scaled'],
+      ['Boss projectile telemetry routing',bossProjectileTelemetryValid,'Tempest · Mirror · Prism · Eclipse projectiles use safe telemetry classification'],
       ['Frame-time monitor',FRAME_TIMING.frames===0||Number.isFinite(FRAME_TIMING.averageMs),'Average '+FRAME_TIMING.averageMs.toFixed(1)+'ms · '+FRAME_TIMING.slowFrames+' frames over 20ms'],
       ['Ring formation catalog',RING_FORMATION_NAMES.length===5&&new Set(RING_FORMATION_NAMES).size===5&&RING_FORMATION_NAMES.every(name=>['arc','stair-step','zigzag','risk-reward','wave'].includes(name)),RING_FORMATION_NAMES.length+' unique five-ring patterns'],
       ['Ring formation geometry',ringFormationGeometryValid,'All five formations stay inside safe vertical play area'],
@@ -4133,14 +4154,13 @@
     const bossCue=kind==='staticChoir'?'bossChoir':kind==='redJudge'?'bossJudge':kind==='paleArchitect'||kind==='cinderRegent'?'bossArchitect':kind==='mirrorWarden'?'bossMirror':kind==='prismWarden'?'bossPrism':kind==='eclipseSovereign'?'bossEclipse':kind==='tempest'?'shield':null;
     sfx(bossCue||'smash');
   }
-  function updateExpansionBoss(dt,playerBox){
+  function updateExpansionBoss(dt,playerBox,slowFactor=expansionTimeScale()){
     const b=EXPANSION.boss;if(!b)return;
-    const slowFactor=EXPANSION.timeFractureTimer>0?.58:1;
     b.lastContactTimer=Math.max(0,(b.lastContactTimer||0)-dt);
     b.timer-=dt;b.phase+=dt*(b.kind==='mirrorWarden'?2.05:b.kind==='eclipseSovereign'?1.9:b.kind==='final'?2.3:1.65)*slowFactor;
-    b.weaknessClock-=dt;
+    b.weaknessClock-=dt*slowFactor;
     if(b.weaknessClock<=0&&b.weaknessTimer<=0){b.weaknessTimer=2.15;b.weaknessClock=7.2;}
-    if(b.weaknessTimer>0)b.weaknessTimer=Math.max(0,b.weaknessTimer-dt);
+    if(b.weaknessTimer>0)b.weaknessTimer=Math.max(0,b.weaknessTimer-dt*slowFactor);
     const stage=b.timer<b.duration*.34?3:b.timer<b.duration*.68?2:1;
     b.stage=stage;
     let volleyPlan=null;
@@ -4255,7 +4275,7 @@
       burst(W-115,b.timer%2?70:130,b.kind==='staticChoir'?'#9ceeff':b.kind==='redJudge'?'#ff3c55':b.kind==='paleArchitect'?'#e7e3f2':b.kind==='final'?'#f2edff':'#bd6bff',9);
     }
     if(b.kind==='last'||b.kind==='final'){
-      b.summonClock-=dt;
+      b.summonClock-=dt*slowFactor;
       if(b.summonClock<=0){spawnExpansionEnemy();b.summonClock=b.kind==='final'?4.3:6.1;}
     }
     for(let i=EXPANSION.shots.length-1;i>=0;i--){
@@ -4266,7 +4286,7 @@
       sh.x-=sh.speed*dt*slowFactor;sh.phase+=dt*6*slowFactor;
       sh.y=sh.baseY+(sh.vy||0)*sh.age+Math.sin(sh.phase)*(sh.kind==='cinderArc'?5:sh.kind==='mirrorShard'?6:sh.kind==='prismArc'?8:sh.kind==='eclipseShard'?7:12);
       const isTempestArc=sh.kind==='tempestArc',isMirrorShard=sh.kind==='mirrorShard',isPrismArc=sh.kind==='prismArc',isEclipseShard=sh.kind==='eclipseShard';
-      const isTelemetryShot=isTelemetryShot||isEclipseShard;
+      const isTelemetryShot=isBossTelemetryProjectile(sh.kind);
       // Late-game crystal and umbra shards use swept collision to avoid frame-rate tunnelling.
       const projectilePadding=isTempestArc?6:isPrismArc||isEclipseShard?4:0;
       const sweptSpecial=isTempestArc||isMirrorShard||isPrismArc||isEclipseShard;
@@ -4329,6 +4349,8 @@
   function updateExpansion(dt){
     if(state!=='running')return;
     EXPANSION.elapsed+=dt;
+    // Capture the active scale before its real-time duration is decremented below.
+    const timeScale=expansionTimeScale();
     EXPANSION.repriseTimer=Math.max(0,EXPANSION.repriseTimer-dt);EXPANSION.repriseCooldown=Math.max(0,EXPANSION.repriseCooldown-dt);
     EXPANSION.historyClock-=dt;
     if(EXPANSION.historyClock<=0){EXPANSION.positionHistory.push({time:EXPANSION.elapsed,y:player.y,vy:player.vy});EXPANSION.historyClock=.075;while(EXPANSION.positionHistory.length>1&&EXPANSION.positionHistory[0].time<EXPANSION.elapsed-1.15)EXPANSION.positionHistory.shift();if(EXPANSION.positionHistory.length>24)EXPANSION.positionHistory.splice(0,EXPANSION.positionHistory.length-24);}
@@ -4380,7 +4402,7 @@
     EXPANSION.memoryFlashTimer=Math.max(0,EXPANSION.memoryFlashTimer-dt);
     EXPANSION.achievementToastTimer=Math.max(0,EXPANSION.achievementToastTimer-dt);
     if(EXPANSION.achievementToastTimer===0)EXPANSION.achievementToast='';
-    EXPANSION.spawnClock-=dt;EXPANSION.hazardClock-=dt;EXPANSION.pickupClock-=dt;
+    EXPANSION.spawnClock-=dt*timeScale;EXPANSION.hazardClock-=dt*timeScale;EXPANSION.pickupClock-=dt*timeScale;
     if(score>=25000&&EXPANSION.spawnClock<=0){
       spawnExpansionEnemy();
       const difficulty=score>=225000?1.0:score>=125000?1.12:1.35;
@@ -4402,9 +4424,9 @@
     if(score>=135000&&EXPANSION.shadowPursuitClock<=0&&!EXPANSION.pursuit){
       EXPANSION.pursuit={x:-90,y:GROUND-74,w:68,h:62,phase:0};
       EXPANSION.shadowPursuitClock=38;
-    }else EXPANSION.shadowPursuitClock-=dt;
+    }else EXPANSION.shadowPursuitClock-=dt*timeScale;
     if(EXPANSION.pursuit){
-      const p=EXPANSION.pursuit;p.phase+=dt*5;p.x+=(player.x-45-p.x)*Math.min(1,dt*.38);
+      const p=EXPANSION.pursuit;p.phase+=dt*timeScale*5;p.x+=(player.x-45-p.x)*Math.min(1,dt*timeScale*.38);
       p.y=player.y+Math.sin(p.phase)*18;
       if(rectHit({x:p.x,y:p.y,w:p.w,h:p.h},{x:player.x,y:player.y,w:player.w,h:player.h},5)){
         if(shieldTimer>0){shieldTimer=0;burst(p.x+30,p.y+30,'#a96aff',20);EXPANSION.pursuit=null;awardScore(300);sfx('shieldBreak');}
@@ -4448,16 +4470,17 @@
       startExpansionBoss('BOSS RUSH '+(Math.floor(EXPANSION.bossRushNext/15000)),19,1250,'rush');
       EXPANSION.bossRushNext=(EXPANSION.bossRushNext||15000)+15000;
     }
-    // Time Fracture slows the independent expansion hazards/projectiles without altering core physics.
-    const extScale=1;
+    // Time Fracture slows independent enemy AI, warnings, hazards and projectiles.
+    // World-space horizontal travel already uses the scaled run speed above.
+    
     const playerBox={x:player.x+5,y:player.y+4,w:player.w-10,h:player.h-7};
     for(let i=EXPANSION.enemies.length-1;i>=0;i--){
-      const e=EXPANSION.enemies[i];e.phase+=dt*extScale*3;e.guardBrokenTimer=Math.max(0,(e.guardBrokenTimer||0)-dt);e.guardHitLock=Math.max(0,(e.guardHitLock||0)-dt);e.guardStaggerTimer=Math.max(0,(e.guardStaggerTimer||0)-dt);
-      const pressure=(UPGRADE.bloodMoonTimer>0?1.16:score>=180000?1.12:score>=100000?1.06:1);e.x-=speed*dt*extScale*pressure*(e.kind==='dash'?1.48:e.kind==='heavy'?.88:e.kind==='sentinel'?.92:e.kind==='orbit'?.92:1.16);
+      const e=EXPANSION.enemies[i];e.phase+=dt*timeScale*3;e.guardBrokenTimer=Math.max(0,(e.guardBrokenTimer||0)-dt*timeScale);e.guardHitLock=Math.max(0,(e.guardHitLock||0)-dt*timeScale);e.guardStaggerTimer=Math.max(0,(e.guardStaggerTimer||0)-dt*timeScale);
+      const pressure=(UPGRADE.bloodMoonTimer>0?1.16:score>=180000?1.12:score>=100000?1.06:1);e.x-=speed*dt*pressure*(e.kind==='dash'?1.48:e.kind==='heavy'?.88:e.kind==='sentinel'?.92:e.kind==='orbit'?.92:1.16);
       if(e.id==='riftSentinel'&&e.guardStaggerTimer>0)e.x=Math.max(e.x,player.x+player.w+12);
       if(e.kind==='hover')e.y=e.baseY+Math.sin(e.phase)*25;
-      if(e.kind==='dash'&&e.x<W+430)e.y+=(player.y+Math.sin(e.phase*2)*35-e.y)*Math.min(1,dt*extScale*.8);
-      if(e.kind==='pull'&&e.x<W+390){const target=player.y-12;e.y+=(target-e.y)*Math.min(1,dt*extScale*.28);}
+      if(e.kind==='dash'&&e.x<W+430)e.y+=(player.y+Math.sin(e.phase*2)*35-e.y)*Math.min(1,dt*timeScale*.8);
+      if(e.kind==='pull'&&e.x<W+390){const target=player.y-12;e.y+=(target-e.y)*Math.min(1,dt*timeScale*.28);}
       if(e.kind==='swarm')e.y=e.baseY+Math.sin(e.phase*2.4)*32;
       if(e.kind==='mimic'){
         e.y=e.baseY+Math.sin(e.phase*.9)*9;
@@ -4469,25 +4492,25 @@
       if(e.kind==='sentinel')e.y=GROUND-e.h+Math.sin(e.phase*.65)*1.8;
       if(e.kind==='orbit'){
         const orbitPhase=e.phase*1.15;e.y=e.baseY+Math.sin(orbitPhase)*42;
-        if(e.x<W+330)e.y+=(player.y+Math.cos(orbitPhase*1.7)*38-e.y)*Math.min(1,dt*extScale*.2);
+        if(e.x<W+330)e.y+=(player.y+Math.cos(orbitPhase*1.7)*38-e.y)*Math.min(1,dt*timeScale*.2);
       }
       if(e.kind==='lancer'){
-        e.attackWarning=Math.max(0,(e.attackWarning||0)-dt);e.attackLunge=Math.max(0,(e.attackLunge||0)-dt);
-        if(e.attackWarning>0&&e.attackWarning<=dt){e.attackWarning=0;e.attackLunge=.44;e.lungeNearMissAwarded=false;burst(e.x+e.w*.28,e.y+e.h*.5,'#e4a0ff',20);}
+        e.attackWarning=Math.max(0,(e.attackWarning||0)-dt*timeScale);e.attackLunge=Math.max(0,(e.attackLunge||0)-dt*timeScale);
+        if(e.attackWarning>0&&e.attackWarning<=dt*timeScale){e.attackWarning=0;e.attackLunge=.44;e.lungeNearMissAwarded=false;burst(e.x+e.w*.28,e.y+e.h*.5,'#e4a0ff',20);}
         if(e.attackWarning>0)e.y=e.baseY+Math.sin(e.phase*1.25)*13;
         else if(e.attackLunge>0){e.y+=(e.attackTargetY-e.y)*Math.min(1,dt*8);e.x-=speed*dt*.42;}
-        else{e.y=e.baseY+Math.sin(e.phase*1.15)*19;e.attackClock-=dt;if(e.attackClock<=0&&e.x<W+430){e.attackTargetY=Math.max(34,Math.min(GROUND-e.h-8,player.y+player.h*.5-e.h*.5));e.attackWarning=.82;e.lungeNearMissAwarded=false;e.attackClock=2.65+expansionRandom()*.45;}}
+        else{e.y=e.baseY+Math.sin(e.phase*1.15)*19;e.attackClock-=dt*timeScale;if(e.attackClock<=0&&e.x<W+430){e.attackTargetY=Math.max(34,Math.min(GROUND-e.h-8,player.y+player.h*.5-e.h*.5));e.attackWarning=.82;e.lungeNearMissAwarded=false;e.attackClock=2.65+expansionRandom()*.45;}}
       }
       if(e.kind==='storm'){
-        e.attackWarning=Math.max(0,(e.attackWarning||0)-dt);e.attackLunge=Math.max(0,(e.attackLunge||0)-dt);
-        if(e.attackWarning>0&&e.attackWarning<=dt){e.attackWarning=0;e.attackLunge=.56;burst(e.x+e.w/2,e.y+e.h/2,'#79dfff',16);}
+        e.attackWarning=Math.max(0,(e.attackWarning||0)-dt*timeScale);e.attackLunge=Math.max(0,(e.attackLunge||0)-dt*timeScale);
+        if(e.attackWarning>0&&e.attackWarning<=dt*timeScale){e.attackWarning=0;e.attackLunge=.56;burst(e.x+e.w/2,e.y+e.h/2,'#79dfff',16);}
         if(e.attackWarning>0)e.y+=(e.baseY+Math.sin(e.phase*1.6)*24-e.y)*Math.min(1,dt*.9);
         else if(e.attackLunge>0){e.y+=(e.attackTargetY-e.y)*Math.min(1,dt*5.8);e.x-=speed*dt*.62;}
-        else{e.y=e.baseY+Math.sin(e.phase*1.4)*28;e.attackClock-=dt;if(e.attackClock<=0&&e.x<W+400){e.attackTargetY=Math.max(34,Math.min(GROUND-e.h-8,player.y+player.h*.5-e.h*.48));e.attackWarning=.78;e.attackClock=3.25+expansionRandom()*.55;}}
+        else{e.y=e.baseY+Math.sin(e.phase*1.4)*28;e.attackClock-=dt*timeScale;if(e.attackClock<=0&&e.x<W+400){e.attackTargetY=Math.max(34,Math.min(GROUND-e.h-8,player.y+player.h*.5-e.h*.48));e.attackWarning=.78;e.attackClock=3.25+expansionRandom()*.55;}}
       }
       if(e.kind==='weaver'){
-        e.attackWarning=Math.max(0,(e.attackWarning||0)-dt);e.attackLunge=Math.max(0,(e.attackLunge||0)-dt);
-        if(e.attackWarning>0&&e.attackWarning<=dt){
+        e.attackWarning=Math.max(0,(e.attackWarning||0)-dt*timeScale);e.attackLunge=Math.max(0,(e.attackLunge||0)-dt*timeScale);
+        if(e.attackWarning>0&&e.attackWarning<=dt*timeScale){
           e.attackWarning=0;e.attackLunge=.72;e.weaveOriginY=Number.isFinite(e.weaveOriginY)?e.weaveOriginY:e.y;e.weaveNearMissAwarded=false;
           burst(e.x+e.w/2,e.y+e.h/2,'#c5a5ff',22);sfx('shield');
         }
@@ -4498,7 +4521,7 @@
           e.y=e.weaveOriginY+(e.attackTargetY-e.weaveOriginY)*progress+weave;
           e.x-=speed*dt*.34;
         }else{
-          e.y=e.baseY+Math.sin(e.phase*1.25)*23;e.attackClock-=dt;
+          e.y=e.baseY+Math.sin(e.phase*1.25)*23;e.attackClock-=dt*timeScale;
           if(e.attackClock<=0&&e.x<W+430){
             e.weaveOriginY=e.y;
             e.attackTargetY=Math.max(36,Math.min(GROUND-e.h-10,player.y+player.h*.5-e.h*.5));
@@ -4561,9 +4584,9 @@
       if(e.x<-160)EXPANSION.enemies.splice(i,1);
     }
     for(let i=EXPANSION.hazards.length-1;i>=0;i--){
-      const h=EXPANSION.hazards[i];h.x-=speed*dt*extScale*1.04;h.phase+=dt*4;
-      if(h.warning>0)h.warning=Math.max(0,h.warning-dt);
-      else h.active=Math.max(0,h.active-dt);
+      const h=EXPANSION.hazards[i];h.x-=speed*dt*1.04;h.phase+=dt*timeScale*4;
+      if(h.warning>0)h.warning=Math.max(0,h.warning-dt*timeScale);
+      else h.active=Math.max(0,h.active-dt*timeScale);
       if(h.id==='gravity'&&h.x<player.x+player.w&&h.x+h.w>player.x&&h.y<player.y+player.h&&h.y+h.h>player.y&&EXPANSION.phaseTimer<=0){
         player.vy+=h.pull*165*dt;
         player.y=Math.max(25,Math.min(GROUND-player.h,player.y));
@@ -4591,7 +4614,7 @@
     // Risk Chest: a large score payout with a chance of briefly corrupting the run.
     // Jackpot Crystal: a rare bonus with an immediate score burst and multiplier window.
     for(let i=EXPANSION.pickups.length-1;i>=0;i--){
-      const p=EXPANSION.pickups[i];p.x-=speed*dt*.95;p.phase+=dt*4;
+      const p=EXPANSION.pickups[i];p.x-=speed*dt*.95;p.phase+=dt*timeScale*4;
       if(EXPANSION.magnetTimer>0){
         const dx=player.x+player.w/2-(p.x+p.w/2),dy=player.y+player.h/2-(p.y+p.h/2);
         p.x+=dx*Math.min(1,dt*3.5);p.y+=dy*Math.min(1,dt*3.5);
@@ -4652,7 +4675,7 @@
       EXPANSION.ghostClock=.12;
     }
     for(let i=EXPANSION.echoWaves.length-1;i>=0;i--){
-      const wave=EXPANSION.echoWaves[i];wave.x+=720*dt;wave.life-=dt;
+      const wave=EXPANSION.echoWaves[i];wave.x+=720*dt*timeScale;wave.life-=dt*timeScale;
       let consumed=wave.life<=0;
       for(let j=EXPANSION.enemies.length-1;j>=0&&!consumed;j--){
         const e=EXPANSION.enemies[j];
@@ -4673,7 +4696,7 @@
       }
       if(consumed)EXPANSION.echoWaves.splice(i,1);
     }
-    updateExpansionBoss(dt,playerBox);
+    updateExpansionBoss(dt,playerBox,timeScale);
     updateUltimateSystems(dt);
     updateRiftContracts(dt);
   }

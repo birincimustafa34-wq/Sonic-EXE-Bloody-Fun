@@ -370,3 +370,12 @@ Introduced **THE ECLIPSE SOVEREIGN** at **600,000** score as a **72-second / 55,
 The new **ECLIPSE SOVEREIGN BOSS TEST** is isolated from ordinary spawns and weather, disables temporary protection so contact is genuinely lethal, and keeps records disabled. Test Lab adds checks for 5/7/9-lane geometry, safe corridor bounds, projectile finiteness, contact accounting, boss registration, biome tier registration, and scenario staging. Optional eclipseThrone music and biomeEclipseThrone / bossEclipse sound paths are exposed through config.js; empty paths use the synthesized fallback.
 
 Static validation: inline JavaScript parse, scenario-handler registration, milestone/flag wiring, collision/telemetry paths, and all safe-lane travel samples were checked. These checks are not a substitute for live browser playtesting or device frame-time profiling.
+
+
+### Runtime safety and Time Fracture consistency — December 2, 2026
+
+Fixed a runtime-breaking temporal-dead-zone bug in boss projectile telemetry: the telemetry flag previously referenced itself in its own const initializer, which could throw as soon as the first expansion boss projectile entered the update loop. Telemetry classification now uses an explicit projectile-kind predicate for Tempest, Mirror, Prism, and Eclipse projectiles; ordinary and Cinder projectiles remain outside that telemetry path.
+
+Completed the Time Fracture time-scale path. The active scale is captured before the ability timer is reduced, then applied to expansion enemy animation and AI timers, attack warnings/lunges/cooldowns, spawn cadence, the shadow pursuit, hazard warning/active clocks, pickup animation, echo-wave travel, and expansion-boss attack telegraphs, projectile movement, phase, summon cadence, and vulnerability windows. The run-speed multiplier continues to handle horizontal world travel, preventing a second 0.58x multiplier from accidentally making enemies and hazards move at roughly one-third speed. Player input, core physics, ability durations/cooldowns, recording clocks, and other real-time UI effects remain on the normal clock.
+
+Test Lab now checks the telemetry classifier and Time Fracture scale boundaries; the diagnostic export reports active scale and projectile telemetry totals. Static JavaScript parsing and targeted source-level regression assertions passed. Browser gameplay verification and device profiling remain outstanding; the browser automation wallet was below zero during this pass, so no live browser session was started.
