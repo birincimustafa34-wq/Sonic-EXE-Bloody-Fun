@@ -210,7 +210,22 @@
   const keys = Object.create(null);
   let audio = null, audioResumePromise=null, muted = false;
   const AUDIO_DIAGNOSTICS={events:0,synthFallbacks:0,customPlays:0,customPlayFailures:0,musicPlayFailures:0,resumeAttempts:0,resumeSuccesses:0,resumeFailures:0,lastError:'',lastContextState:'not-created'};
-  const FRAME_TIMING={averageMs:0,peakMs:0,slowFrames:0,frames:0};
+  const FRAME_TIMING={averageMs:0,peakMs:0,slowFrames:0,frames:0,lastSimulationSteps:0,discardedSimulationMs:0};
+  const SIMULATION_STEP=1/60,MAX_FRAME_DELTA=.1,MAX_SIMULATION_STEPS=6;
+  function fixedStepPlan(frameDelta,carry=0){
+    const raw=Math.max(0,Number(frameDelta)||0),accepted=Math.min(MAX_FRAME_DELTA,raw);
+    let available=Math.max(0,Number(carry)||0)+accepted;
+    const steps=Math.min(MAX_SIMULATION_STEPS,Math.floor((available+1e-9)/SIMULATION_STEP));
+    available=Math.max(0,available-steps*SIMULATION_STEP);
+    let discarded=Math.max(0,raw-accepted);
+    if(available>=SIMULATION_STEP){const retained=available%SIMULATION_STEP;discarded+=available-retained;available=retained;}
+    return {steps,remainder:available,discarded};
+  }
+  function fixedStepTimingChecks(){
+    const samples=[[1/60,1],[1/30,2],[1/15,4],[.1,6],[.2,6]];
+    return samples.every(([delta,expected])=>{const plan=fixedStepPlan(delta);return plan.steps===expected&&plan.remainder>=0&&plan.remainder<SIMULATION_STEP&&plan.discarded>=0;});
+  }
+  let simulationAccumulator=0;
   let state = 'ready';
   let lastTime = 0, elapsed = 0, score = 0, speed = INITIAL_SPEED;
   let spawnClock = 0, ringClock = 0, ringBonusClock = 0, emeraldClock = 0, shieldClock = 0, glitchClock = 0, scoreSigilClock=0;
@@ -451,7 +466,7 @@
   function reset() {
     // Seed the selected random mode before any run setup consumes randomness.
     resetExpansion();
-    elapsed=0; score=0; speed=INITIAL_SPEED; FRAME_TIMING.averageMs=0;FRAME_TIMING.peakMs=0;FRAME_TIMING.slowFrames=0;FRAME_TIMING.frames=0; spawnClock=1.1; ringClock=ringGroupIntervalForSpeed(speed); ringBonusClock=10+Math.random()*6; scoreSigilClock=18+Math.random()*8; scoreMultiplierTimer=0; emeraldClock=10; shieldClock=13; glitchClock=0;
+    elapsed=0; score=0; speed=INITIAL_SPEED; simulationAccumulator=0;FRAME_TIMING.averageMs=0;FRAME_TIMING.peakMs=0;FRAME_TIMING.slowFrames=0;FRAME_TIMING.frames=0;FRAME_TIMING.lastSimulationSteps=0;FRAME_TIMING.discardedSimulationMs=0; spawnClock=1.1; ringClock=ringGroupIntervalForSpeed(speed); ringBonusClock=10+Math.random()*6; scoreSigilClock=18+Math.random()*8; scoreMultiplierTimer=0; emeraldClock=10; shieldClock=13; glitchClock=0;
     ringPatternIndex=Math.floor(Math.random()*RING_FORMATION_NAMES.length);lastRingFormation='none';ringTestTimer=0;ringTestTier=0;glitchTestTimer=0;glitchTestTier=0;audioTestTimer=0;audioTestIndex=0;audioTestCue='READY';
     shake=0; flash=0; glitchLevel=0; glitchPulse=0; ringCount=0; combo=0; bestCombo=0; comboTimer=0; rushTimer=0; shieldTimer=0;
     hallucinationTier=0;hallucinationTimer=0;hallucinationCooldown=2;hallucinationDuration=0;hallucinationKind=0;
@@ -466,7 +481,7 @@
     stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*245,a:.2+Math.random()*.65,size:Math.random()<.8?2:3}));
   }
   function begin(testMode=false,testScenario='free') {
-    if (state==='paused') { state='running'; lastTime=performance.now(); overlay.classList.add('hidden'); canvas.focus({preventScroll:true}); initAudio(); startMusic(); requestAnimationFrame(loop); return; }
+    if (state==='paused') { state='running'; simulationAccumulator=0;lastTime=performance.now(); overlay.classList.add('hidden'); canvas.focus({preventScroll:true}); initAudio(); startMusic(); requestAnimationFrame(loop); return; }
     UPGRADE.testMode=!!testMode;
     UPGRADE.testScenario=UPGRADE.testMode?(testScenario||'free'):'';
     UPGRADE.testSnapshot=UPGRADE.testMode?JSON.parse(JSON.stringify(EXPANSION_STORE)):null;
@@ -3645,6 +3660,7 @@
       timeFracture:{active:EXPANSION.timeFractureTimer>0,secondsLeft:Number(EXPANSION.timeFractureTimer.toFixed(2)),scale:expansionTimeScale(),scaleChecks:expansionTimeScaleChecks()},
       bossProjectileTelemetry:{classifierValid:bossProjectileTelemetryChecks(),active:EXPANSION.shots.filter(sh=>isBossTelemetryProjectile(sh.kind)).length,trackedKinds:['tempestArc','mirrorShard','prismArc','eclipseShard']},
       frameTiming:{averageFrameMs:Number(FRAME_TIMING.averageMs.toFixed(2)),peakFrameMs:Number(FRAME_TIMING.peakMs.toFixed(2)),slowFramesOver20ms:FRAME_TIMING.slowFrames,measuredFrames:FRAME_TIMING.frames},
+      fixedStepSimulation:{stepHz:60,stepSeconds:SIMULATION_STEP,lastFrameSteps:FRAME_TIMING.lastSimulationSteps,maxStepsPerFrame:MAX_SIMULATION_STEPS,maxFrameDeltaSeconds:MAX_FRAME_DELTA,accumulatorMs:Number((simulationAccumulator*1000).toFixed(2)),discardedTimeMs:Number(FRAME_TIMING.discardedSimulationMs.toFixed(2)),scheduleChecks:fixedStepTimingChecks()},
       particleBudget:{active:particles.length,maximum:MAX_PARTICLES,withinLimit:particles.length<=MAX_PARTICLES},
       riftReprise:{activeSeconds:Number(EXPANSION.repriseTimer.toFixed(2)),cooldownSeconds:Number(EXPANSION.repriseCooldown.toFixed(2)),historySamples:EXPANSION.positionHistory.length},
       ghostRecorder:{samples:EXPANSION.runSamples.length,capacity:1500,nextWriteIndex:EXPANSION.runSampleWriteIndex,chronologicalOnSave:true},
@@ -3775,6 +3791,7 @@
     const dailySeedValid=state!=='running'||EXPANSION.mode!=='DAILY SEED'||(EXPANSION.dailySeed===expansionSeedForToday()&&EXPANSION.rng!==0);
     const timeFractureScaleValid=expansionTimeScaleChecks()&&[.58,1].includes(expansionTimeScale())&&Number.isFinite(EXPANSION.timeFractureTimer)&&EXPANSION.timeFractureTimer>=0;
     const bossProjectileTelemetryValid=bossProjectileTelemetryChecks()&&EXPANSION.shots.every(sh=>typeof sh.kind==='string');
+    const fixedStepScheduleValid=fixedStepTimingChecks()&&simulationAccumulator>=0&&simulationAccumulator<SIMULATION_STEP&&Number.isFinite(FRAME_TIMING.discardedSimulationMs)&&FRAME_TIMING.discardedSimulationMs>=0&&FRAME_TIMING.lastSimulationSteps>=0&&FRAME_TIMING.lastSimulationSteps<=MAX_SIMULATION_STEPS;
     const ghostBufferValid=EXPANSION.runSamples.length<=1500&&Number.isInteger(EXPANSION.runSampleWriteIndex)&&EXPANSION.runSampleWriteIndex>=0&&EXPANSION.runSampleWriteIndex<1500&&(EXPANSION.runSamples.length<1500?EXPANSION.runSampleWriteIndex===0:true);
     const checks=[
       ['Ghost sample ring buffer',ghostBufferValid,EXPANSION.runSamples.length+'/1500 samples · next write '+EXPANSION.runSampleWriteIndex],
@@ -3802,6 +3819,7 @@
       ['Rift Contract sandbox',contractScenarioValid,UPGRADE.testScenario==='contract-showcase'?'Ring Harvest objective loaded':'Ready for isolated contract preview'],
       ['Time Fracture clock scaling',timeFractureScaleValid,'0.58x enemy AI / warning / hazard clocks · world travel is not double-scaled'],
       ['Boss projectile telemetry routing',bossProjectileTelemetryValid,'Tempest · Mirror · Prism · Eclipse projectiles use safe telemetry classification'],
+      ['Fixed-step simulation budget',fixedStepScheduleValid,'60 Hz simulation · maximum 6 catch-up steps · '+FRAME_TIMING.lastSimulationSteps+' steps this frame'],
       ['Frame-time monitor',FRAME_TIMING.frames===0||Number.isFinite(FRAME_TIMING.averageMs),'Average '+FRAME_TIMING.averageMs.toFixed(1)+'ms · '+FRAME_TIMING.slowFrames+' frames over 20ms'],
       ['Ring formation catalog',RING_FORMATION_NAMES.length===5&&new Set(RING_FORMATION_NAMES).size===5&&RING_FORMATION_NAMES.every(name=>['arc','stair-step','zigzag','risk-reward','wave'].includes(name)),RING_FORMATION_NAMES.length+' unique five-ring patterns'],
       ['Ring formation geometry',ringFormationGeometryValid,'All five formations stay inside safe vertical play area'],
@@ -3878,7 +3896,7 @@
       ['Skin selection',skinUnlocked(UPGRADE.selectedSkin),UPGRADE.selectedSkin+' · saved '+(EXPANSION_STORE.selectedSkin||'DEFAULT')],
       ['Ability synergies',Number.isFinite(UPGRADE.synergyCount)&&UPGRADE.synergyCount>=0&&Number.isFinite(UPGRADE.lastAbilityTime),UPGRADE.synergyCount+' this run · '+(UPGRADE.lastAbilityKey||'combo ready')],
       ['Sandbox isolation',!UPGRADE.testMode||!!UPGRADE.testSnapshot,(UPGRADE.testMode?'ACTIVE · '+UPGRADE.testScenario:'INACTIVE')],
-      ['Diagnostic report',typeof buildDiagnosticReport==='function'&&!!JSON.stringify({state,score,elapsed}),'Report serializer ready'],
+      ['Diagnostic report',(()=>{try{const parsed=JSON.parse(buildDiagnosticReport());return parsed.report==='Sonic.EXE Bloody Flight — Test Lab'&&!!parsed.frameTiming&&!!parsed.fixedStepSimulation;}catch(_){return false;}})(),'Full live diagnostic report serializes and parses successfully'],
       ['Ability cooldown values',cooldowns.every(x=>Number.isFinite(x[1])),'13 cooldown timers checked'],
       ['Canvas renderer',!!ctx&&typeof drawPlayer==='function','Canvas '+W+'×'+H],
       ['Particle burst budget',Number.isInteger(MAX_PARTICLES)&&MAX_PARTICLES>=1000&&particles.length<=MAX_PARTICLES,particles.length+'/'+MAX_PARTICLES+' active particles'],
@@ -5172,8 +5190,12 @@
     FRAME_TIMING.averageMs=FRAME_TIMING.averageMs?FRAME_TIMING.averageMs*.92+frameMs*.08:frameMs;
     FRAME_TIMING.peakMs=Math.max(FRAME_TIMING.peakMs,frameMs);
     if(frameMs>20)FRAME_TIMING.slowFrames++;
-    const dt=Math.min(.033,frameMs/1000);
-    update(dt);draw();
+    const plan=fixedStepPlan(frameMs/1000,simulationAccumulator);
+    simulationAccumulator=plan.remainder;
+    FRAME_TIMING.discardedSimulationMs+=plan.discarded*1000;
+    FRAME_TIMING.lastSimulationSteps=plan.steps;
+    for(let step=0;step<plan.steps&&state==='running';step++)update(SIMULATION_STEP);
+    draw();
     if(state==='running')requestAnimationFrame(loop);
   }
 
