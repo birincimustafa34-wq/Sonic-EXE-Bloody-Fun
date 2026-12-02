@@ -415,6 +415,8 @@
     if(name==='bossMirror'){[294,440,587,880].forEach((n,i)=>tone(n,.38,'triangle',.038,n*(i%2?1.18:.82),i*.09));tone(73,.72,'sine',.045,41,.18);}
     if(name==='bossPrism'){[392,587,784,1175,1568].forEach((n,i)=>tone(n,.48,'sine',.035,n*1.12,i*.065));tone(196,.72,'triangle',.035,98,.04);}
     if(name==='biomeFracture'){[392,523,698,1047].forEach((n,i)=>tone(n,.32,'sine',.032,n*.92,i*.11));}
+    if(name==='biomeEclipseThrone'){[220,330,440,660,880].forEach((n,i)=>tone(n,.48,'sine',.028,n*.84,i*.09));tone(55,.9,'triangle',.035,27,.12);}
+    if(name==='bossEclipse'){[392,294,220,147].forEach((n,i)=>tone(n,.42,'sawtooth',.035,n*.68,i*.11));tone(58,.9,'sine',.045,29,.08);}
   }
   function sfx(name){
     if(muted)return;
@@ -3026,7 +3028,7 @@
       if(count!==stage*2+3||offsets.some((value,index)=>!Number.isFinite(value)||Math.abs(value)>(GROUND-60)/2||(index>0&&value<=offsets[index-1])))return false;
       const visited=new Set();
       for(let volley=1;volley<=count;volley++){
-        const gapIndex=(volley*3+stage)%count;visited.add(gapIndex);
+        const gapIndex=(volley*2+stage*3)%count;visited.add(gapIndex);
         const baseDrift=(volley%2===0?1:-1)*(stage===1?16:stage===2?22:28);
         const drift=baseDrift*(gapIndex-(count-1)/2)*.14,startOffset=offsets[gapIndex];
         for(let t=0;t<=travelSamples;t++){
@@ -4210,7 +4212,7 @@
           b.attackClock=b.warning;
         }else if(b.kind==='eclipseSovereign'){
           const nextVolley=b.volley+1;
-          const gapIndex=(nextVolley*3+stage)%offsets.length;
+          const gapIndex=(nextVolley*2+stage*3)%offsets.length;
           const shotSpeed=stage===3?620:stage===2?545:470;
           const eclipseDrift=(nextVolley%2===0?1:-1)*(stage===1?16:stage===2?22:28);
           const eclipseGapDrift=eclipseDrift*(gapIndex-(offsets.length-1)/2)*.14;
