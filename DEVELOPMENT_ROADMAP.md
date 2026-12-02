@@ -359,3 +359,14 @@ Static validation: inline JavaScript parse passed; the new schedule, scheduler p
 ### Compact landscape touch layout — November 30, 2026
 
 Added a dedicated coarse-pointer landscape layout for short screens. The game canvas keeps its **16:9** aspect ratio in a constrained left column, while the seven touch controls move into a compact, vertically scrollable right rail instead of wrapping into multiple rows below the canvas. Button height and spacing are reduced only in this compact orientation; portrait and desktop layouts are unchanged. CSS fallback values are provided for viewport-height handling. Static viewport-fit calculations were checked at 568×320, 700×380, 844×390, 1000×500, and 1280×500; both the playfield and all seven controls fit within the modeled viewport bounds. Physical-device rotation testing remains outstanding.
+
+  
+### Eclipse Throne and Eclipse Sovereign — December 2, 2026
+
+Added **THE ECLIPSE THRONE** as biome tier 5 at **560,000** score, ahead of the final boss milestone. Its Canvas background uses a fixed seven-tower skyline, a layered black-sun corona, three orbital rings, and ten deterministic glints; it does not create a new particle system or gameplay hitboxes. The existing Fracture Crown renderer remains the tier-4 scene.
+
+Introduced **THE ECLIPSE SOVEREIGN** at **600,000** score as a **72-second / 55,000-reward** three-core boss. Its three attack phases use 5-, 7-, and 9-lane umbra-shard volleys. The missing lane shifts with each volley and is predicted over projectile travel time; the HUD traces that safe corridor before launch. Umbra shards have a dedicated Canvas model, swept collision detection, shared defense handling, and separate contact/protection/damage telemetry. Defeating the boss awards its own achievement.
+
+The new **ECLIPSE SOVEREIGN BOSS TEST** is isolated from ordinary spawns and weather, disables temporary protection so contact is genuinely lethal, and keeps records disabled. Test Lab adds checks for 5/7/9-lane geometry, safe corridor bounds, projectile finiteness, contact accounting, boss registration, biome tier registration, and scenario staging. Optional eclipseThrone music and biomeEclipseThrone / bossEclipse sound paths are exposed through config.js; empty paths use the synthesized fallback.
+
+Static validation: inline JavaScript parse, scenario-handler registration, milestone/flag wiring, collision/telemetry paths, and all safe-lane travel samples were checked. These checks are not a substitute for live browser playtesting or device frame-time profiling.
