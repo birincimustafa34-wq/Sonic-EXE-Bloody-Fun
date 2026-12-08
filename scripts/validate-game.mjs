@@ -16,7 +16,8 @@ for (const required of [
   'fixedStepPlan', 'function buildDiagnosticReport', 'MAX_PARTICLES',
   'ENEMY_TELEGRAPH_PROFILES', 'function initialEnemyAttackClock',
   'function enemyTelegraphHoldX', 'function enemyTelegraphProfileChecks',
-  "id:'nullReaper'", "null-reaper-showcase"
+  'function normalizeGhostSamples', 'function ghostSampleYAtTime', 'function ghostReplayChecks',
+  'RUNNER_GAIT', 'RUNNER_SPRITE_CACHE', "id:'nullReaper'", "null-reaper-showcase"
 ]) {
   assert.ok(source.includes(required), 'Missing expected engine feature: ' + required);
 }
@@ -33,6 +34,46 @@ assert.ok(compacted.every((sample, index) => index === 0 || compacted[index - 1]
 assert.deepEqual(downsampleGhostSamples([[1, 2], [3, 4]], 900), [[1, 2], [3, 4]]);
 assert.deepEqual(downsampleGhostSamples(null, 900), []);
 assert.deepEqual(downsampleGhostSamples(sourceSamples, 1), [sourceSamples.at(-1)]);
+
+const normalizerMatch = source.match(/function normalizeGhostSamples\(samples,limit=1500\)\{[\s\S]*?\n  \}/);
+const sampleAtTimeMatch = source.match(/function ghostSampleYAtTime\(samples,time,fallbackY\)\{[\s\S]*?\n  \}/);
+const replayChecksMatch = source.match(/function ghostReplayChecks\(\)\{[\s\S]*?\n  \}/);
+assert.ok(normalizerMatch && sampleAtTimeMatch && replayChecksMatch, 'Could not isolate ghost replay helpers');
+const normalizeGhostSamples = new Function('return (' + normalizerMatch[0] + ');')();
+const ghostSampleYAtTime = new Function('return (' + sampleAtTimeMatch[0] + ');')();
+const ghostReplayChecks = new Function('normalizeGhostSamples','ghostSampleYAtTime','return (' + replayChecksMatch[0] + ');')(normalizeGhostSamples,ghostSampleYAtTime);
+const normalizedGhost = normalizeGhostSamples([[.24,48],[.12,12],[.12,18],[-.12,9],[.36,NaN],['.48',55],[.6,60,99]],1500);
+assert.deepEqual(normalizedGhost, [[.12,18],[.24,48],[.6,60]]);
+assert.deepEqual(normalizeGhostSamples([[0,10],[1,20],[2,30]],2), [[1,20],[2,30]]);
+assert.deepEqual(normalizeGhostSamples(null,1500), []);
+assert.deepEqual(normalizeGhostSamples([[0,0]],0), []);
+assert.equal(ghostSampleYAtTime([[0,100],[.1,200],[.3,300]],.2,-1),250);
+assert.equal(ghostSampleYAtTime([[0,100],[.1,200],[.3,300]],.1,-1),200);
+assert.equal(ghostSampleYAtTime([[0,100],[.1,200],[.3,300]],-.1,777),777);
+assert.equal(ghostSampleYAtTime([[0,100],[.1,200],[.3,300]],.4,777),777);
+assert.equal(ghostSampleYAtTime([],0,777),777);
+assert.equal(ghostReplayChecks(),true);
+
+const runnerMatch = source.match(/function buildRunnerSprite\(frame,sliding\)\{[\s\S]*?\n  \}/);
+assert.ok(runnerMatch, 'Could not isolate buildRunnerSprite');
+const runnerCtxStub={clearCalls:0,fillStyle:'',clearRect(){this.clearCalls++;},fillRect(){}};
+const runnerCacheStub={frame:-1,sliding:null,rebuilds:0,hits:0};
+const runnerGaitStub=[
+  {aX:10,aY:21,bX:20,bY:21,aS:6,bS:18},
+  {aX:8,aY:19,bX:21,bY:22,aS:4,bS:20},
+  {aX:12,aY:22,bX:17,bY:19,aS:8,bS:16},
+  {aX:18,aY:21,bX:8,bY:20,aS:20,bS:4}
+];
+const buildRunnerSprite = new Function('runnerCtx','runnerPixel','RUNNER_SPRITE_CACHE','RUNNER_GAIT',
+  'return (' + runnerMatch[0] + ');')(runnerCtxStub,()=>{},runnerCacheStub,runnerGaitStub);
+assert.equal(buildRunnerSprite(0,false),true);
+assert.equal(buildRunnerSprite(0,false),false);
+assert.equal(buildRunnerSprite(1,false),true);
+assert.equal(buildRunnerSprite(0,true),true);
+assert.equal(buildRunnerSprite(2,true),false);
+assert.equal(runnerCtxStub.clearCalls,3);
+assert.equal(runnerCacheStub.rebuilds,3);
+assert.equal(runnerCacheStub.hits,2);
 
 const profiles = {
   lancer: { warning: .82, lunge: .44, holdGap: 86, triggerGap: 220 },
@@ -74,4 +115,6 @@ console.log('PASS: ghost replay compaction preserves capacity, order and endpoin
 console.log('PASS: elite telegraphs use speed-aware first-attack approach timing');
 console.log('PASS: warning durations cover final approach at three speed tiers');
 console.log('PASS: ordinary enemy first-attack timing remains randomized');
+console.log('PASS: ghost replay normalization, ordering, deduplication and interpolation');
+console.log('PASS: runner sprite cache skips redundant redraws and reuses slide poses');
 console.log('PASS: Null Reaper catalogue and unique Test Lab sandbox are registered');
