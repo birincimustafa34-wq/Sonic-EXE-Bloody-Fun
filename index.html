@@ -2207,16 +2207,32 @@
   const runnerSprite=document.createElement('canvas');
   runnerSprite.width=32;runnerSprite.height=28;
   const runnerCtx=runnerSprite.getContext('2d');
+  const RUNNER_GAIT=Object.freeze([
+    Object.freeze({aX:10,aY:21,bX:20,bY:21,aS:6,bS:18}),
+    Object.freeze({aX:8,aY:19,bX:21,bY:22,aS:4,bS:20}),
+    Object.freeze({aX:12,aY:22,bX:17,bY:19,aS:8,bS:16}),
+    Object.freeze({aX:18,aY:21,bX:8,bY:20,aS:20,bS:4})
+  ]);
+  const RUNNER_SPRITE_CACHE={frame:-1,sliding:null,rebuilds:0,hits:0};
   function runnerPixel(x,y,w,h,color){
     runnerCtx.fillStyle=color;
     runnerCtx.fillRect(x,y,w,h);
   }
   function buildRunnerSprite(frame,sliding){
+    const rawFrame=Number(frame);
+    const normalizedFrame=((Math.floor(Number.isFinite(rawFrame)?rawFrame:0)%4)+4)%4;
+    const isSliding=!!sliding,cacheFrame=isSliding?normalizedFrame%2:normalizedFrame;
+    if(RUNNER_SPRITE_CACHE.frame===cacheFrame&&RUNNER_SPRITE_CACHE.sliding===isSliding){
+      RUNNER_SPRITE_CACHE.hits=Math.min(Number.MAX_SAFE_INTEGER,RUNNER_SPRITE_CACHE.hits+1);
+      return false;
+    }
+    RUNNER_SPRITE_CACHE.frame=cacheFrame;RUNNER_SPRITE_CACHE.sliding=isSliding;
+    RUNNER_SPRITE_CACHE.rebuilds=Math.min(Number.MAX_SAFE_INTEGER,RUNNER_SPRITE_CACHE.rebuilds+1);
     runnerCtx.clearRect(0,0,32,28);
     const p=runnerPixel;
-    if(sliding){
+    if(isSliding){
       // Low, stretched crouch pose: the feet alternate as the slide scrapes along the ground.
-      const kick=frame%2;
+      const kick=cacheFrame;
       p(1,11,9,4,'#06050e');p(4,7,8,5,'#111a43');p(2,13,12,3,'#202e69');
       p(8,9,8,5,'#090713');p(12,7,12,10,'#101b4a');p(14,5,7,5,'#243876');
       p(20,8,4,3,'#090713');p(21,9,2,2,'#bc173b');
@@ -2231,16 +2247,11 @@
       p(10-kick,shoeY-2,5,1,'#ed4263');
       p(20+kick,22-kick,10,4,'#05040a');p(21+kick,20-kick,8,3,'#a7153f');
       p(22+kick,20-kick,5,1,'#ed4263');
-      return;
+      return true;
     }
 
     // Four-frame run cycle: shoulders bob while the two shoes trade positions.
-    const gait=[
-      {aX:10,aY:21,bX:20,bY:21,aS:6,bS:18},
-      {aX:8,aY:19,bX:21,bY:22,aS:4,bS:20},
-      {aX:12,aY:22,bX:17,bY:19,aS:8,bS:16},
-      {aX:18,aY:21,bX:8,bY:20,aS:20,bS:4}
-    ][frame%4];
+    const gait=RUNNER_GAIT[cacheFrame];
 
     // Back quills and dark blue head silhouette.
     p(1,8,9,5,'#06050e');p(4,5,11,5,'#111a43');p(2,12,12,4,'#080713');
@@ -2272,6 +2283,7 @@
     p(gait.aS+2,22,5,1,'#ee4164');p(gait.aS+4,24,3,1,'#d3d1da');
     p(gait.bS,24,9,3,'#05040a');p(gait.bS+1,22,7,3,'#a4143d');
     p(gait.bS+2,22,5,1,'#f04a69');p(gait.bS+4,24,3,1,'#d3d1da');
+    return true;
   }
 
   function drawSelectedSkinEffects(x,y){
@@ -2859,7 +2871,8 @@
     for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);pixelRect(p.x,p.y,p.size,p.size,p.color);}ctx.globalAlpha=1;
     drawPlayer();
     if(dashTimer>0){
-      buildRunnerSprite(Math.floor(elapsed*12)%4,player.sliding&&!player.flight);
+      const dashSliding=player.sliding&&!player.flight;
+      buildRunnerSprite(Math.floor(elapsed*(dashSliding?8:12))%4,dashSliding);
       const smooth=ctx.imageSmoothingEnabled;
       ctx.imageSmoothingEnabled=false;
       ctx.globalAlpha=.22;ctx.drawImage(runnerSprite,player.x-35,player.y+4,58,50);
@@ -3010,7 +3023,7 @@
   EXPANSION_STORE.achievements=[...new Set(EXPANSION_STORE.achievements.filter(value=>typeof value==='string'&&value.length<=80))].slice(-512);
   EXPANSION_STORE.codex=[...new Set(EXPANSION_STORE.codex.filter(value=>typeof value==='string'&&value.length<=100))].slice(-512);
   EXPANSION_STORE.endings=[...new Set(EXPANSION_STORE.endings.filter(value=>typeof value==='string'&&value.length<=80))].slice(-32);
-  EXPANSION_STORE.ghost=EXPANSION_STORE.ghost.filter(sample=>Array.isArray(sample)&&sample.length>=2&&Number.isFinite(sample[0])&&Number.isFinite(sample[1])).slice(-1500);
+  EXPANSION_STORE.ghost=normalizeGhostSamples(EXPANSION_STORE.ghost,1500);
   const normalizedStats={};
   for(const [key,rawValue] of Object.entries(EXPANSION_STORE.stats).slice(0,64)){
     if(!/^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/.test(key))continue;
@@ -3030,6 +3043,53 @@
     const compact=[];
     for(let i=0;i<limit;i++)compact.push(samples[Math.round(i*(samples.length-1)/(limit-1))]);
     return compact;
+  }
+  function normalizeGhostSamples(samples,limit=1500){
+    const requested=Number(limit);
+    const cap=Number.isFinite(requested)?Math.max(0,Math.min(1500,Math.floor(requested))):1500;
+    if(!Array.isArray(samples)||cap===0)return [];
+    const valid=[];
+    for(let i=0;i<samples.length;i++){
+      const sample=samples[i];
+      if(!Array.isArray(sample)||sample.length<2||!Number.isFinite(sample[0])||sample[0]<0||!Number.isFinite(sample[1]))continue;
+      valid.push([sample[0],sample[1],i]);
+    }
+    valid.sort((a,b)=>a[0]-b[0]||a[2]-b[2]);
+    const ordered=[];
+    for(const sample of valid){
+      const pair=[sample[0],sample[1]];
+      if(ordered.length&&ordered[ordered.length-1][0]===sample[0])ordered[ordered.length-1]=pair;
+      else ordered.push(pair);
+    }
+    return ordered.length>cap?ordered.slice(-cap):ordered;
+  }
+  function ghostSampleYAtTime(samples,time,fallbackY){
+    if(!Array.isArray(samples)||samples.length===0||!Number.isFinite(time))return fallbackY;
+    const first=samples[0],last=samples[samples.length-1];
+    if(time<first[0]||time>last[0])return fallbackY;
+    let low=0,high=samples.length;
+    while(low<high){
+      const middle=(low+high)>>1;
+      if(samples[middle][0]<time)low=middle+1;
+      else high=middle;
+    }
+    if(low>=samples.length)return fallbackY;
+    const right=samples[low];
+    if(right[0]===time||low===0)return right[1];
+    const left=samples[low-1],span=right[0]-left[0];
+    if(span<=0)return right[1];
+    const amount=Math.max(0,Math.min(1,(time-left[0])/span));
+    return left[1]+(right[1]-left[1])*amount;
+  }
+  function ghostReplayChecks(){
+    const ordered=normalizeGhostSamples([[.24,48],[.12,12],[.12,18],[-.12,9],[.36,NaN],['.48',55]],1500);
+    const limited=normalizeGhostSamples([[0,10],[.1,20],[.2,30]],2);
+    const samples=[[0,100],[.1,200],[.3,300]];
+    return ordered.length===2&&ordered[0][0]===.12&&ordered[0][1]===18&&ordered[1][0]===.24&&
+      limited.length===2&&limited[0][0]===.1&&limited[1][0]===.2&&
+      ghostSampleYAtTime(samples,.2,-1)===250&&ghostSampleYAtTime(samples,.1,-1)===200&&
+      ghostSampleYAtTime(samples,-.1,777)===777&&ghostSampleYAtTime(samples,.4,777)===777&&
+      ghostSampleYAtTime([],0,777)===777;
   }
   function saveExpansionStore(){
     if(UPGRADE.testMode)return false;
@@ -3822,6 +3882,8 @@
       particleBudget:{active:particles.length,maximum:MAX_PARTICLES,withinLimit:particles.length<=MAX_PARTICLES},
       riftReprise:{activeSeconds:Number(EXPANSION.repriseTimer.toFixed(2)),cooldownSeconds:Number(EXPANSION.repriseCooldown.toFixed(2)),historySamples:EXPANSION.positionHistory.length},
       ghostRecorder:{samples:EXPANSION.runSamples.length,capacity:1500,nextWriteIndex:EXPANSION.runSampleWriteIndex,chronologicalOnSave:true},
+       ghostReplay:{samples:EXPANSION.ghostSamples.length,firstSampleTime:EXPANSION.ghostSamples.length?EXPANSION.ghostSamples[0][0]:null,lastSampleTime:EXPANSION.ghostSamples.length?EXPANSION.ghostSamples[EXPANSION.ghostSamples.length-1][0]:null,algorithm:'binary-search-linear-interpolation',checks:ghostReplayChecks()},
+       runnerSpriteCache:{rebuilds:RUNNER_SPRITE_CACHE.rebuilds,hits:RUNNER_SPRITE_CACHE.hits,lastFrame:RUNNER_SPRITE_CACHE.frame,sliding:RUNNER_SPRITE_CACHE.sliding},
       riftContracts:{active:EXPANSION.contract?{id:EXPANSION.contract.id,title:EXPANSION.contract.title,progress:EXPANSION.contract.progress,target:EXPANSION.contract.target,secondsLeft:Number(EXPANSION.contract.remaining.toFixed(2))}:null,completedThisRun:EXPANSION.contractsCompleted,nextMilestone:RIFT_CONTRACT_MILESTONES[EXPANSION.contractMilestoneIndex]||null,pausedForBoss:!!(boss||EXPANSION.boss),cooldownSeconds:Number(EXPANSION.contractCooldown.toFixed(2))},
       combatMechanics:{flow:{charge:EXPANSION.flowCharge,activeSeconds:Number(EXPANSION.flowTimer.toFixed(2)),activations:EXPANSION.flowActivations},diveSlam:{active:diveSlam.active,cooldown:Number(diveSlam.cooldown.toFixed(2)),impacts:EXPANSION.diveSlamCount,objectsBroken:EXPANSION.diveSlamBreaks},perfectParry:{windowSeconds:Number(EXPANSION.parryTimer.toFixed(2)),attempts:EXPANSION.parryAttempts,successfulParries:EXPANSION.parryCount,misses:EXPANSION.parryMisses,cooldown:Number(UPGRADE.counterCooldown.toFixed(2))},riftSentinel:{active:EXPANSION.enemies.filter(e=>e.id==='riftSentinel').length,exposed:EXPANSION.enemies.filter(e=>e.id==='riftSentinel'&&(e.guardBrokenTimer||0)>0).length,guardLocks:EXPANSION.enemies.filter(e=>e.id==='riftSentinel'&&(e.guardHitLock||0)>0).length,staggered:EXPANSION.enemies.filter(e=>e.id==='riftSentinel'&&(e.guardStaggerTimer||0)>0).length,attackSerial:EXPANSION.attackSerial}},
       eliteTelegraphs:{profilesValid:enemyTelegraphProfileChecks(ENEMY_TELEGRAPH_PROFILES),approachBudgetValid:eliteApproachValid,reaper:EXPANSION.enemies.filter(e=>e.id==='nullReaper').map(e=>({warningSeconds:Number(e.attackWarning.toFixed(2)),lungeSeconds:Number(e.attackLunge.toFixed(2)),approachSeconds:Number(e.attackClock.toFixed(2)),targetY:Math.round(e.attackTargetY),nearMissAwarded:!!e.reaperNearMissAwarded}))},
@@ -3963,8 +4025,13 @@
     const bossProjectileTelemetryValid=bossProjectileTelemetryChecks()&&EXPANSION.shots.every(sh=>typeof sh.kind==='string');
     const fixedStepScheduleValid=fixedStepTimingChecks()&&simulationAccumulator>=0&&simulationAccumulator<SIMULATION_STEP&&Number.isFinite(FRAME_TIMING.discardedSimulationMs)&&FRAME_TIMING.discardedSimulationMs>=0&&FRAME_TIMING.lastSimulationSteps>=0&&FRAME_TIMING.lastSimulationSteps<=MAX_SIMULATION_STEPS;
     const ghostBufferValid=EXPANSION.runSamples.length<=1500&&Number.isInteger(EXPANSION.runSampleWriteIndex)&&EXPANSION.runSampleWriteIndex>=0&&EXPANSION.runSampleWriteIndex<1500&&(EXPANSION.runSamples.length<1500?EXPANSION.runSampleWriteIndex===0:true);
+    const ghostReplayDataValid=Array.isArray(EXPANSION.ghostSamples)&&EXPANSION.ghostSamples.length<=1500&&EXPANSION.ghostSamples.every((sample,index,samples)=>Array.isArray(sample)&&sample.length===2&&Number.isFinite(sample[0])&&sample[0]>=0&&Number.isFinite(sample[1])&&(index===0||samples[index-1][0]<sample[0]));
+    const ghostReplayValid=ghostReplayDataValid&&ghostReplayChecks();
+    const runnerSpriteCacheValid=Number.isInteger(RUNNER_SPRITE_CACHE.rebuilds)&&RUNNER_SPRITE_CACHE.rebuilds>=0&&Number.isInteger(RUNNER_SPRITE_CACHE.hits)&&RUNNER_SPRITE_CACHE.hits>=0&&(RUNNER_SPRITE_CACHE.frame===-1||(Number.isInteger(RUNNER_SPRITE_CACHE.frame)&&RUNNER_SPRITE_CACHE.frame>=0&&RUNNER_SPRITE_CACHE.frame<4))&&(RUNNER_SPRITE_CACHE.sliding===null||typeof RUNNER_SPRITE_CACHE.sliding==='boolean');
     const checks=[
       ['Ghost sample ring buffer',ghostBufferValid,EXPANSION.runSamples.length+'/1500 samples · next write '+EXPANSION.runSampleWriteIndex],
+      ['Ghost replay interpolation',ghostReplayValid,EXPANSION.ghostSamples.length+' ordered samples · binary-search / linear interpolation'],
+      ['Runner sprite cache',runnerSpriteCacheValid,RUNNER_SPRITE_CACHE.rebuilds+' redraws · '+RUNNER_SPRITE_CACHE.hits+' cache hits · unchanged frame pixels'],
       ['Configuration bounds',configSanityValid,'Start '+INITIAL_SPEED+' · Base cap '+BASE_MAX_SPEED+' · Overdrive cap '+OVERDRIVE_MAX_SPEED+' · Ramp '+SPEED_RAMP],
       ['Custom player image option',customPlayerSettingValid,USE_PLAYER_IMAGE?'Custom player enabled · '+(images.player?.naturalWidth?'image loaded':'fallback until image loads'):'Built-in animated runner active'],
       ['Daily Seed initialization',dailySeedValid,EXPANSION.mode==='DAILY SEED'?'Seed '+EXPANSION.dailySeed+' · RNG '+EXPANSION.rng:'Not using Daily Seed mode'],
@@ -4941,13 +5008,13 @@
   function drawExpansionWorld(){
     // Ghost Runner: a shadowy duplicate that flickers in briefly from 20K to 30K only.
     if(EXPANSION.ghostAppearanceTimer>0&&score>=20000&&score<30000){
-      const t=EXPANSION.elapsed,idx=EXPANSION.ghostSamples.findIndex(p=>p[0]>=t);
-      const sample=idx<0?null:EXPANSION.ghostSamples[idx];
+      const t=EXPANSION.elapsed,ghostY=ghostSampleYAtTime(EXPANSION.ghostSamples,t,player.y);
       const gx=player.x+112+Math.sin(t*2.7)*9;
-      const gy=(sample?sample[1]:player.y)+Math.sin(t*5.4)*5;
+      const gy=ghostY+Math.sin(t*5.4)*5;
       const pulse=.55+.45*Math.sin(t*17);
-      const frame=Math.floor(elapsed*12)%4;
-      buildRunnerSprite(frame,player.sliding&&!player.flight);
+      const ghostSliding=player.sliding&&!player.flight;
+      const frame=Math.floor(elapsed*(ghostSliding?8:12))%4;
+      buildRunnerSprite(frame,ghostSliding);
       ctx.save();
       ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.13+.12*pulse;
       ctx.shadowColor='#8d173e';ctx.shadowBlur=23;
