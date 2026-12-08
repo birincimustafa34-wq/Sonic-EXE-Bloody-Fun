@@ -257,3 +257,12 @@ The live Test Lab checks that the Tempest scenario has no automatic protection, 
 These checks validate source data and current live state. The boss's difficulty, player readability, and long-run frame pacing still require interactive browser playthroughs.
 
 The rain renderer now reuses fixed cloud-layout constants rather than allocating a fresh cloud-object array every frame; the same animated cloud positions and render density are retained.
+
+
+## Ghost Runner replay and player sprite cache
+
+The Ghost Runner replay is validated when the saved samples are loaded. Invalid points and negative timestamps are discarded, the remaining samples are sorted, duplicate timestamps retain the latest recorded Y position, and the replay is capped at 1,500 entries. During the 20K–30K Ghost Runner appearance, the game uses a binary search to find adjacent samples and linearly interpolates the vertical position. This removes the previous per-frame full-history scan and prevents the shadow from visibly stepping between every 0.12-second recording sample.
+
+The built-in player sprite uses a pose cache. The four standing poses and two distinct sliding poses are drawn only when the pose changes; equivalent sliding frames reuse their existing pixels. This does not lower sprite resolution, animation cadence, effects, or particle detail. The ghost and Shadow Dash afterimage share the main character's 12 Hz running / 8 Hz sliding cadence.
+
+The diagnostic report exposes replay sample count and time range, replay helper checks, sprite redraw count, cache-hit count, and current cached pose. The Test Lab checks chronological replay integrity and cache counter/state validity. The Node.js source validator directly exercises malformed/duplicate sample handling, interpolation/range fallbacks, and cache reuse. These checks do not replace interactive browser playtesting or hardware frame-time profiling.
